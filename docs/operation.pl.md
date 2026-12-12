@@ -19,14 +19,16 @@ Domyślnie dozwolone są stabilne wersje liczbowe i wydania ze zweryfikowanym st
 | Ponowienia | 1 po jawnym odrzuceniu lub błędzie zadania Supervisora. Przy nieznanym wyniku obowiązuje najpierw uzgodnienie stanu. |
 | Dysk | Co najmniej 5 GiB bezpośrednio przed sesją. Rozmiar kopii zależy od instalacji. |
 | Retencja | 5 ostatnich zweryfikowanych kopii Updatera oraz przypięte kopie po błędach. Dostępna jest lokalizacja lokalna lub zamontowany w Supervisorze zasób kopii. |
-| Restarty | Włączone. Core i OS muszą wrócić do działania. OS może oczekiwać na restart w oknie. W miarę możliwości jest jeden wspólny restart po zmianach społecznościowych. |
+| Restarty | Włączone. Core i OS muszą wrócić do działania. Zaplanowana aktualizacja OS może oczekiwać na restart w oknie. Zmiany społecznościowe w miarę możliwości korzystają z jednego wspólnego restartu. |
 | Dodatkowe kopie | Opcjonalne przed krytyczną aktualizacją w trybie Automatycznym. |
 | Zgodność i typ wydania | Możesz blokować wydania ze wskazanymi problemami. Wersje testowe wymagają oddzielnej zgody i muszą być oferowane przez źródło. |
 | Wykluczenia | Kategorie, komponenty i konkretne wersje. Kontrolki poszczególnych pozycji znajdują się w zakładce Aktualizacje. |
 | Powiadomienia | Wybierz trwałe powiadomienia lub dostępne usługi `notify.*`, w tym aplikacje Companion, jeśli je zarejestrowano. |
 | Wygląd | Polski, angielski oraz motyw systemowy, jasny lub ciemny. |
 
-**Aktualizuj wszystko** respektuje automatyczne wykluczenia i opóźnienia. **Zainstaluj** przy pojedynczej pozycji to jawny wybór wersji. Nadal obowiązują zgoda na firmware, zabezpieczenia kompatybilności, pomijanie wersji, kopie i okno serwisowe. Po zamknięciu okna trwająca aktualizacja może się zakończyć i zostać sprawdzona. Rozpoczęcie następnej czeka na kolejny termin.
+**Aktualizuj wszystko** od razu rozpoczyna sprawdzanie warunków i respektuje ustawione wykluczenia oraz opóźnienia. **Zainstaluj** przy pojedynczej pozycji to jawny wybór wersji. Obie akcje wymagają sprawdzenia stanu systemu, przestrzegają zgody na firmware, zgodności i pominiętych wersji oraz wymagają zweryfikowanej kopii. Ręcznie uruchomiona sesja może działać o dowolnej porze, także podczas wymaganego restartu, jeśli jest włączony. Po zamknięciu okna bieżąca aktualizacja automatyczna może się zakończyć i zostać sprawdzona. Następna instalacja lub restart z harmonogramu czeka na otwarcie okna.
+
+Zlecenie zapisane wcześniej na określone okno zachowuje termin po aktualizacji Updatera. Przed startem możesz je anulować albo wybrać **Aktualizuj wszystko**, aby od razu rozpocząć sprawdzanie.
 
 ## Kopie i odzyskiwanie
 

@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
 from test_engine import MockHA, package
@@ -7,7 +8,7 @@ from updater.policy import Category, Mode, Settings
 from updater.store import Store
 
 
-async def test_manual_request_outside_window_reports_no_installation(tmp_path):
+async def test_legacy_request_still_waits_for_its_window_after_upgrade(tmp_path):
     db = Store(tmp_path / "data.sqlite")
     settings = Settings(mode=Mode.MANUAL)
     db.put(settings=settings.model_dump(mode="json"))
@@ -15,7 +16,7 @@ async def test_manual_request_outside_window_reports_no_installation(tmp_path):
     ha = MockHA()
     ha.items = [package("addon")]
     worker = Engine(db, ha, lambda: now)
-    assert worker.request("apply")
+    db.put(manual_request={"id": "legacy", "selected": None, "requested_at": now.isoformat()})
     await worker.tick()
     worker.phase = None
     status = live_activity(worker, db.get("session"), ha.health, settings, now)
@@ -37,6 +38,50 @@ async def test_manual_request_outside_window_reports_no_installation(tmp_path):
     reopened.close()
 
 
+async def test_manual_request_starts_now_and_survives_restart(tmp_path):
+    path = tmp_path / "data.sqlite"
+    db = Store(path)
+    db.put(settings=Settings(notifications=[]).model_dump(mode="json"))
+    now = datetime(2026, 12, 12, 12, tzinfo=UTC)
+    ha = MockHA()
+    ha.items = [package("os", Category.OS, restart=True), package("addon")]
+    worker = Engine(db, ha, lambda: now)
+    db.put(manual_request={"id": "legacy", "selected": None, "requested_at": now.isoformat()})
+    assert worker.request("apply", run_now=True)
+    assert not worker.request("apply", run_now=True)
+    db.close()
+
+    with closing(Store(path)) as reopened:
+        worker = Engine(reopened, ha, lambda: now)
+        await worker.tick()
+        assert ha.validations == 1
+        assert reopened.get("manual_request") is None
+        assert reopened.get("slot") is None
+        assert not ha.installs
+    with closing(Store(path)) as reopened:
+        worker = Engine(reopened, ha, lambda: now)
+        for _ in range(10):
+            await worker.tick()
+        assert ha.backup_rows and ha.installs == ["addon", "os"] and ha.reboots == 1
+        assert reopened.get("session")["state"] == "done"
+        assert reopened.get("slot") is None
+
+
+async def test_automatic_schedule_remains_separate(tmp_path):
+    with closing(Store(tmp_path / "data.sqlite")) as db:
+        db.put(settings=Settings(notifications=[]).model_dump(mode="json"))
+        clock = [datetime(2026, 12, 12, 12, tzinfo=UTC)]
+        ha = MockHA()
+        ha.items = [package("addon")]
+        worker = Engine(db, ha, lambda: clock[0])
+        await worker.tick()
+        assert db.get("session") is None
+        clock[0] += timedelta(hours=14, minutes=1)
+        await worker.tick()
+        assert db.get("session")["state"] == "starting"
+        assert db.get("slot") == "2026-12-13T02:00:00+00:00"
+
+
 async def test_cancelling_a_pending_request_prevents_installation(tmp_path):
     db = Store(tmp_path / "data.sqlite")
     db.put(settings=Settings(mode=Mode.MANUAL).model_dump(mode="json"))
@@ -44,7 +89,7 @@ async def test_cancelling_a_pending_request_prevents_installation(tmp_path):
     ha = MockHA()
     ha.items = [package("addon")]
     worker = Engine(db, ha, lambda: now)
-    assert worker.request("apply")
+    assert worker.request("apply", run_now=True)
     assert worker.cancel_queued_request()
     assert not worker.cancel_queued_request()
     now += timedelta(hours=14, minutes=1)

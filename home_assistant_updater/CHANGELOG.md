@@ -1,3 +1,8 @@
+## 1.0.5
+
+- Start updates from the dashboard immediately after the preflight and backup.
+- Keep the configured window for scheduled maintenance and existing deferred requests.
+
 ## 1.0.4
 
 - Save manual install requests made outside the maintenance window and allow cancellation before they start.

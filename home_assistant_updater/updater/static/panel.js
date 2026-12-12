@@ -190,12 +190,13 @@ function paintOverview(root) {
   const subhead = title.querySelector("p");
   const timing = activity.window_end && !activity.resume_at
     ? lang("Current window ends","Koniec bieżącego okna") + " · " + date(activity.window_end)
+    : activity.manual ? lang("Manual update","Aktualizacja ręczna")
     : next
-      ? (activity.resume_at ? lang("Next window","Najbliższe okno") : lang("Next session","Następna sesja")) + " · " + date(next)
+      ? (activity.resume_at ? lang("Next window","Najbliższe okno") : lang("Next automatic session","Następna sesja automatyczna")) + " · " + date(next)
       : task;
   if (subhead.textContent !== timing) subhead.textContent = timing;
   root.querySelector("#overview-pause").textContent = data.paused ? lang("Resume","Wznów") : lang("Pause","Wstrzymaj");
-  root.querySelector("#overview-apply").disabled = !!activity.queued_request || activity.active
+  root.querySelector("#overview-apply").disabled = !!activity.queued_request?.run_now || activity.active || data.paused
     || ["notify","dry"].includes(data.settings.mode);
   root.querySelector("#overview-cancel").hidden = !activity.queued_request;
 
@@ -204,8 +205,8 @@ function paintOverview(root) {
   if (activity.queued_request && !activity.active) {
     live.append(node("p",lang("Requested","Zlecono") + " · " + date(activity.queued_request.requested_at)));
     if (activity.stage === "window_queued") {
-      live.append(node("p",lang("The request will run automatically when the window opens. A backup is created first.",
-        "Zlecenie uruchomi się po otwarciu okna. Updater najpierw utworzy kopię zapasową.")));
+      live.append(node("p",lang("This request will start when the window opens. Choose Update all to start the checks now.",
+        "To zlecenie ruszy po otwarciu okna. Wybierz Aktualizuj wszystko, aby rozpocząć sprawdzanie teraz.")));
     }
   } else if (activity.stage === "window_start") {
     live.append(node("p",lang("No installation is running. The plan below is checked again when the window opens.",
@@ -215,10 +216,6 @@ function paintOverview(root) {
   }
   if (current) live.append(node("p",current.name + (current.target ? " · " + current.target : "")));
   if (activity.started) live.append(node("p",lang("Started","Rozpoczęto") + " · " + date(activity.started)));
-  if (activity.resume_at && activity.stage === "window_start" && !activity.automatic) {
-    live.append(node("p",lang("Start the update during the maintenance window.",
-      "Uruchom aktualizację ponownie w oknie serwisowym."),"help"));
-  }
   if (activity.active && activity.queue.length) {
     live.append(node("p",lang("Processed","Przetworzone") + " · " + activity.position + " / " + activity.queue.length));
   }
@@ -261,6 +258,7 @@ function paintOverview(root) {
     [lang("Last check","Ostatnie sprawdzenie"),date(data.checked)],
     [lang("Last session","Ostatnia sesja"),date(data.last_session)],
     [lang("Last verified backup","Ostatnia zweryfikowana kopia"),date(data.last_backup?.date)],
+    ...(activity.manual && data.next ? [[lang("Next automatic session","Następna sesja automatyczna"),date(data.next)]] : []),
     [lang("Mode","Tryb"),t(data.settings.mode)]
   ]));
   body.replaceChildren(
@@ -272,7 +270,8 @@ function paintOverview(root) {
       metric(lang("Last backup","Ostatnia kopia"),data.last_backup ? t(data.last_backup.status) : "—")),
     el("div","columns",activityCard,systemCard),
     ...(queue.length ? [el("section","panel queue-panel",
-      node("h2",activity.active ? lang("Update queue","Kolejka aktualizacji") : lang("Next window plan","Plan na najbliższe okno")),
+      node("h2",activity.active ? lang("Update queue","Kolejka aktualizacji") : activity.manual
+        ? lang("Manual update plan","Plan aktualizacji ręcznej") : lang("Next window plan","Plan na najbliższe okno")),
       el("ol","queue-list",...queue))] : [])
   );
 }
@@ -307,7 +306,7 @@ function updates() {
       const status = data.blocked[item.key] || (!item.installable ? "manual_required" : item.compatibility);
       const install = button(lang("Install","Zainstaluj"),() => command("apply",item.key));
       install.disabled = !item.available || !item.installable || item.native || skipped
-        || data.paused || ["notify","dry"].includes(data.settings.mode);
+        || data.activity.active || !!data.activity.queued_request || data.paused || ["notify","dry"].includes(data.settings.mode);
       const actions = el("div","right",install);
       if (item.available && item.target) {
         actions.append(button(skipped ? lang("Unskip","Cofnij pominięcie") : lang("Skip version","Pomiń wersję"),
@@ -373,9 +372,12 @@ function settingsView() {
   const locations=[...new Set([...(options.locations || []),config.backup_location].filter(Boolean))];
   const recipients=[...new Set(["persistent_notification.create",...(options.notifications || []),...config.notifications])];
   form.append(
-    section(lang("Schedule","Harmonogram"), el("div","fields",
+    section(lang("Schedule","Harmonogram"),
+      node("p",lang("The start time, days and window apply to automatic updates. Manually started updates can run at any time, including required restarts.",
+        "Godzina, dni i okno dotyczą aktualizacji automatycznych. Aktualizacje ręczne mogą działać o dowolnej porze, także gdy wymagają restartu."),"help"),
+      el("div","fields",
       choice("mode",lang("Mode","Tryb"),mode),bind("start",lang("Start time","Godzina rozpoczęcia"),time),
-      n("window_minutes",lang("Window in minutes","Długość okna w minutach"),15,720),
+      n("window_minutes",lang("Automatic window in minutes","Długość okna automatycznego w minutach"),15,720),
       n("check_minutes",lang("Check interval in minutes","Sprawdzaj co tyle minut"),10,1440),
       n("delay_days",lang("Release delay in days","Opóźnienie wydania w dniach"),0,90),
       n("core_month_delay",lang("Monthly Core delay in days","Opóźnienie nowych wydań Core w dniach"),0,90),

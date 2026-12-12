@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5
+
+- Start interactive updates immediately, retaining safety checks, backups and optional restarts.
+- Keep scheduled maintenance and earlier queued requests within the configured window.
+
 ## 1.0.4
 
 - Save manual install requests made outside the maintenance window and allow cancellation before they start.

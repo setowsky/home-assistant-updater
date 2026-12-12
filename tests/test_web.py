@@ -22,5 +22,7 @@ async def test_ingress_endpoints_use_relative_paths_and_guard_writes(tmp_path):
         assert (await client.post("/api/action/pause", json={})).status_code == 403
         assert (await client.post("/api/action/pause", json={}, headers={"X-Updater-Request":"1"})).status_code == 200
         assert (await client.get("/api/status")).json()["paused"] is True
+        assert (await client.post("/api/action/apply", json={}, headers={"X-Updater-Request":"1"})).status_code == 409
+        assert db.get("manual_request") is None
         assert (await client.get("/api/history.csv")).headers["content-disposition"].endswith('.csv"')
     db.close()

@@ -22,7 +22,7 @@ Obsługiwane architektury to amd64 i aarch64 z HAOS. Dodatek korzysta z Supervis
 
 Po odświeżeniu sklepu nowe wydania Updatera pojawiają się w **Ustawienia → System → Aktualizacje**. Dodatek wysyła też jedno powiadomienie o nowej wykrytej wersji przez wybrane kanały. W Przeglądzie widać zainstalowaną wersję, odnośnik do wydania, bieżący etap działania i najbliższe okno, jeśli praca czeka.
 
-Kliknięcie **Aktualizuj wszystko** poza oknem serwisowym zapisuje zlecenie na najbliższe okno. Przegląd pokazuje plan i pozwala anulować zlecenie przed rozpoczęciem sesji. Ręczną kopię można wykonać także poza oknem.
+**Aktualizuj wszystko** od razu rozpoczyna sprawdzanie warunków i tworzenie kopii. Okno serwisowe wyznacza godziny aktualizacji automatycznych. Aktualizacja ręczna może też zrestartować Home Assistant poza oknem, jeśli jest to wymagane i ustawienia na to pozwalają.
 
 ## Przykład
 

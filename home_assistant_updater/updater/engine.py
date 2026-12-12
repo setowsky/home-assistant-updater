@@ -111,17 +111,18 @@ class Engine:
         if paused:
             await self.notify("paused")
 
-    def request(self, operation, selected=None):
+    def request(self, operation, selected=None, *, run_now=False):
         if self.command:
             return False
         session = self.db.get("session")
         if operation != "scan" and session and session["state"] not in {"done", "failed"}:
             return False
         if operation == "apply":
-            if self.db.get("manual_request"):
+            queued = self.db.get("manual_request")
+            if queued and (not run_now or queued.get("run_now") or selected is not None):
                 return False
             self.db.put(manual_request={
-                "id": uuid4().hex, "selected": selected, "requested_at": self.clock().isoformat(),
+                "id": uuid4().hex, "selected": selected, "requested_at": self.clock().isoformat(), "run_now": run_now,
             }, action_status=None)
         else:
             self.command = (operation, selected)
@@ -180,13 +181,11 @@ class Engine:
             return
         _, health = self.snapshot()
         current = window(self.clock(), self.zone(health), settings) if health.get("timezone") else None
-        if not current:
-            return
-        slot = current[0].isoformat()
+        slot = current[0].isoformat() if current else None
         pending = self.db.get("manual_request")
-        if pending:
+        if pending and (pending.get("run_now") or slot):
             await self.start(settings, requested=pending, slot=slot if pending["selected"] is None else None)
-        elif settings.mode in {Mode.AUTOMATIC, Mode.SAFE} and self.db.get("slot") != slot:
+        elif slot and settings.mode in {Mode.AUTOMATIC, Mode.SAFE} and self.db.get("slot") != slot:
             await self.start(settings, slot=slot)
 
     async def start(self, settings, *, requested=None, backup_only=False, slot=None):
@@ -196,6 +195,7 @@ class Engine:
         self.db.put(action_status=None, api_error=None)
         items, health = await self.scan()
         selected = requested["selected"] if requested else None
+        run_now = bool(requested and requested.get("run_now"))
         clear_request = {"manual_request": None} if requested else {}
         if requested and self.db.get("manual_request") != requested:
             return
@@ -204,8 +204,7 @@ class Engine:
             if self.db.get("paused") or settings.mode in {Mode.NOTIFY, Mode.DRY}:
                 self.db.put(action_status="paused")
                 return
-            current = window(self.clock(), self.zone(health), settings)
-            if not current:
+            if not run_now and not window(self.clock(), self.zone(health), settings):
                 self.db.put(action_status="outside_window")
                 return
         queue, blocked = plan(items, settings, self.clock(), manual=selected is not None, selected=selected)
@@ -235,7 +234,7 @@ class Engine:
             if self.db.get("paused") or settings.mode in {Mode.NOTIFY, Mode.DRY}:
                 self.db.put(action_status="paused")
                 return
-            if not window(self.clock(), self.zone(health), settings):
+            if not run_now and not window(self.clock(), self.zone(health), settings):
                 self.db.put(action_status="outside_window")
                 return
         session = {
@@ -243,12 +242,13 @@ class Engine:
             "queue": [i.model_dump(mode="json") for i in queue] if not backup_only else [],
             "position": 0, "backups": [], "pending": None, "backup_only": backup_only,
             "restart_needed": False, "failures": [], "completed": [], "attempts": 0,
-            "selected": selected, "restart_intent": None,
+            "selected": selected, "restart_intent": None, "run_now": run_now,
         }
         self.db.put(session=session, slot=slot or self.db.get("slot"), action_status=None,
                     last_diagnostic=None, **clear_request)
         if not backup_only:
             await self.notify("session_started", [f"{i.name} · {i.target}" for i in queue])
+            self.wake.set()
 
     async def diagnostic(self, issue):
         self.db.put(action_status=issue)
@@ -338,7 +338,7 @@ class Engine:
         if self.db.get("paused") or settings.mode in {Mode.DRY, Mode.NOTIFY}:
             self.db.put(action_status="paused")
             return False
-        if not window(self.clock(), self.zone(health), settings):
+        if not session.get("run_now") and not window(self.clock(), self.zone(health), settings):
             self.db.put(action_status="outside_window")
             return False
         self.db.put(action_status=None)

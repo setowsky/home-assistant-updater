@@ -237,9 +237,11 @@ def create_app(engine=None, *, ingress=INGRESS):
                 raise HTTPException(409, "queued_request_missing")
         elif command == "apply" and worker.db.settings().mode in {Mode.NOTIFY, Mode.DRY}:
             raise HTTPException(409, "installation_disabled")
+        elif command == "apply" and worker.db.get("paused"):
+            raise HTTPException(409, "paused")
         elif command not in {"scan", "apply", "backup"}:
             raise HTTPException(404, "unknown_action")
-        elif not worker.request(command, payload.component):
+        elif not worker.request(command, payload.component, run_now=command == "apply"):
             raise HTTPException(409, "queue_busy")
         return {"accepted": True}
 

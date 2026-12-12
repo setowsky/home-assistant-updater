@@ -7,6 +7,7 @@ def live_activity(engine, session, system, settings, now, items=None):
     message = engine.db.get("action_status")
     current = session and session["state"] not in {"done", "failed"}
     request = engine.db.get("manual_request")
+    manual = bool((session if current else request or {}).get("run_now"))
     can_install = not engine.db.get("paused") and settings.mode not in {Mode.NOTIFY, Mode.DRY}
     scheduled = can_install and settings.mode in {Mode.AUTOMATIC, Mode.SAFE}
     service_window = window(now, engine.zone(system), settings) if system.get("timezone") else None
@@ -25,7 +26,7 @@ def live_activity(engine, session, system, settings, now, items=None):
     elif request and not current:
         if not can_install:
             stage = "paused"
-        elif not service_window:
+        elif not manual and not service_window:
             stage = "window_queued"
         else:
             stage = engine.phase or message or "request_queued"
@@ -70,12 +71,13 @@ def live_activity(engine, session, system, settings, now, items=None):
     return {
         "stage": stage,
         "queued_request": request,
-        "window_end": service_window[1].isoformat() if current and service_window else None,
+        "window_end": service_window[1].isoformat() if current and service_window and not manual else None,
         "queue": [{"name": item["name"], "target": item.get("target")} for item in queue],
         "position": position,
         "progress": progress,
         "started": at,
         "resume_at": waited_for,
         "automatic": scheduled,
+        "manual": manual,
         "active": bool(current),
     }

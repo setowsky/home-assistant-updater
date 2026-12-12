@@ -19,14 +19,16 @@ Only numeric stable versions and releases verified as stable are accepted by def
 | Retries | 1 after an explicit rejection or a failed Supervisor job. An uncertain dispatch is reconciled first. |
 | Minimum free disk | 5 GiB immediately before maintenance; backup size varies. |
 | Backup retention | 5 recent verified Updater backups, plus backups pinned after errors. Choose local or an existing Supervisor backup mount. |
-| Restarts | Enabled. Core and OS verification wait for the corresponding service. An OS update may await an in-window reboot. Community updates are batched for a shared restart where possible. |
+| Restarts | Enabled. Core and OS verification wait for the corresponding service. A scheduled OS update may await an in-window reboot. Community updates are batched for a shared restart where possible. |
 | Extra critical copies | Optional in Automatic mode. |
 | Compatibility and release type | Enable blocking flagged notes if desired. Pre-releases require a separate opt-in and must already be offered by the source. |
 | Exclusions | Disable categories, selected components or individual versions. Ingress provides per-component controls. |
 | Notifications | Select persistent notifications and available legacy `notify.*` services, including Companion services if registered. |
 | Appearance | English, Polish and system, light or dark theme. |
 
-The manual **Update all** action respects automatic exclusions and delays. An individual **Install** is an explicit choice for that version. It still respects firmware opt-in, compatibility safety, skip choices, backup requirements and the maintenance window. Outside the window, previously started work can finish and be verified. New dispatch waits for the next window.
+**Update all** begins the preflight immediately and respects configured exclusions and release delays. An individual **Install** explicitly selects one version. Both actions still require system health checks, firmware opt-in, compatibility checks, skipped-version rules and a verified backup. Manual updates can run at any time, including required restarts if enabled. Scheduled updates can finish and be verified after the window closes. The next scheduled installation or restart waits for an open window.
+
+A request already saved for a maintenance window keeps its timing after upgrading. You can cancel it before it starts, or use **Update all** to begin the checks now.
 
 ## Backups and recovery
 
