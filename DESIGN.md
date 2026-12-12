@@ -17,3 +17,5 @@ Live refresh keeps the action controls in place. Show a numerical progress value
 Label active and preparing manual sessions as manual work and show the automatic schedule separately. Keep the start controls visible when an older request is waiting for the window. During the configuration check, show what must complete before installation. Keep the most recent cancelled or declined request in the activity summary.
 
 Take README screenshots from the actual application running with a reproducible sandbox backend. Use English for the public screenshot and exclude production device identifiers, private addresses and tokens.
+
+Show a Marketplace consent notice in Overview and on the affected items. Keep the queue available for packages the administrator has already allowed.

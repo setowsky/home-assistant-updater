@@ -119,6 +119,39 @@ async def test_empty(env):
     assert not ha.installs and not ha.backup_rows
 
 
+async def test_marketplace_consent_notice_does_not_block_other_updates(env):
+    db, ha, _, engine = env
+    db.put(settings=Settings(notifications=["persistent_notification.create"]).model_dump(mode="json"))
+    ha.health["marketplace_warning_accepted"] = False
+    ha.items = [package("marketplace", Category.COMMUNITY, source="marketplace", marketplace_consent_required=True),
+                package("addon"), package("hacs", Category.COMMUNITY, source="hacs")]
+    await steps(engine, 14)
+    assert ha.installs == ["addon", "hacs"]
+    assert db.get("session")["state"] == "done" and not db.get("paused")
+    assert sum("Marketplace requires administrator consent" in text for text in ha.notifications) == 1
+    assert len([row for row in db.logs() if row["code"] == "marketplace_consent_required"]) == 1
+    ha.health["marketplace_warning_accepted"] = True
+    ha.items[0].marketplace_consent_required = False
+    await engine.scan()
+    assert not db.get("marketplace_consent_notified")
+
+
+async def test_pending_marketplace_item_recovers_from_known_refusal(env):
+    db, ha, _, engine = env
+    ha.items = [package("marketplace", Category.COMMUNITY, source="marketplace"), package("other", Category.COMMUNITY)]
+    await steps(engine, 3)
+    session = db.get("session")
+    assert session["queue"][0]["key"] == "marketplace"
+    session["pending"] = {"since": engine.clock().isoformat(), "job": None, "rejected": False}
+    db.put(session=session)
+    ha.health["marketplace_warning_accepted"] = False
+    ha.items[0].marketplace_consent_required = True
+    await steps(engine, 8)
+    assert ha.installs == ["other"]
+    assert any(row["result"] == "deferred" and row["error"] == "marketplace_consent_required" for row in db.history())
+    assert db.get("session")["state"] == "done" and not db.get("paused")
+
+
 async def test_software_update_matrix(env):
     db, ha, _, engine = env
     ha.items = [

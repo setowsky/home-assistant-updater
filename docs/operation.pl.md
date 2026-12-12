@@ -8,6 +8,8 @@ HACS i Marketplace są rozpoznawane przez rejestr encji i domenę `update`. Upda
 
 Domyślnie dozwolone są stabilne wersje liczbowe i wydania ze zweryfikowanym statusem stabilności. Dostępne metadane publicznych wydań w GitHub dostarczają daty publikacji i sygnały o wycofaniu, zmianach niekompatybilnych lub znanych problemach. Datę pierwszego wykrycia stosuje się przy braku daty publikacji. Ocena jest heurystyczna. Informacje o zależnościach są tak kompletne, jak deklaracje udostępnione przez API. Dodatek uwzględnia minimalny Core zadeklarowany przez aplikację i ponownie sprawdza ofertę przed wysłaniem aktualizacji. Jeśli Supervisor pozwala instalować wyłącznie bieżącą ofertę sklepu, równoczesne odświeżenie może zmienić wersję. Weryfikacja wykryje tę rozbieżność.
 
+Jeżeli konto używane do aktualizacji nie ma zgody Marketplace, Updater odłoży te pozycje, wyśle oddzielne powiadomienie i wykona inne dozwolone aktualizacje. Brak zgody jest widoczny w Przeglądzie i Aktualizacjach. Administrator może przeczytać ostrzeżenie w **Ustawienia → Marketplace**. Home Assistant sprawdza zgodę dla konta wywołującego aktualizację.
+
 ## Ustawienia i tryby
 
 | Ustawienie | Domyślne działanie |

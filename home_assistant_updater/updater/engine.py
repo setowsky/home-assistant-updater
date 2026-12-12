@@ -62,7 +62,19 @@ class Engine:
                 x for x in items if x.available and
                 ((x.key, x.target) not in prior or not prior[(x.key, x.target)].available)
             ]
-            if available and self.db.settings().mode != Mode.DRY:
+            settings = self.db.settings()
+            if settings.mode != Mode.DRY and health.get("marketplace_warning_accepted") is not None:
+                if health["marketplace_warning_accepted"]:
+                    if self.db.get("marketplace_consent_notified"):
+                        self.db.put(marketplace_consent_notified=False)
+                elif not self.db.get("marketplace_consent_notified"):
+                    _, blocked = plan(items, settings, now)
+                    affected = [i.name for i in items if blocked.get(i.key) == "marketplace_consent_required"]
+                    if affected:
+                        self.log("warning", "marketplace_consent_required")
+                        await self.notify("marketplace_consent_required", affected)
+                        self.db.put(marketplace_consent_notified=True)
+            if available and settings.mode != Mode.DRY:
                 others = [f"{i.name} · {i.target}" for i in available if i.category != Category.SELF]
                 if others:
                     await self.notify("updates_found", others)
@@ -465,6 +477,9 @@ class Engine:
             if target.category in {Category.CORE, Category.OS}:
                 session["restart_needed"] = False
             self.result(session, target, "updated")
+            return
+        if current and current.marketplace_consent_required:
+            self.result(session, target, "deferred", "marketplace_consent_required")
             return
         rejected = pending["rejected"] or (job.get("done") and bool(job.get("errors")))
         if rejected and age >= 15:

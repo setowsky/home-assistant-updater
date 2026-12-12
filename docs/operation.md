@@ -8,6 +8,8 @@ HACS and Marketplace software is discovered through the entity registry and Home
 
 Only numeric stable versions and releases verified as stable are accepted by default. GitHub public release metadata, when available, supplies the publication date and indicators of withdrawn releases, breaking changes and known issues. Missing dates use the first observation. These indicators are heuristic. Cross-package dependency metadata is limited to declared requirements visible through the available APIs. The app applies the declared minimum Core version for apps and rechecks the offer before dispatch. For apps where Supervisor only accepts the current store offer, a concurrent store refresh may change that offer. Later verification reports a mismatch instead of accepting it silently.
 
+If the account used for updates has no Marketplace consent, Updater defers those items, sends a separate notice and continues other eligible updates. Dashboard and Updates show the reason. An administrator reviews the warning in **Settings → Marketplace**. Home Assistant checks consent for the account calling the update.
+
 ## Settings and modes
 
 | Setting | Default and behavior |

@@ -87,6 +87,7 @@ class Candidate(BaseModel):
     channel: str | None = None
     native: bool = False
     health: str | None = None
+    marketplace_consent_required: bool = False
 
 
 def version(value):
@@ -169,6 +170,8 @@ def reason(item, settings, now, *, manual=False):
         origin = item.published or item.first_seen
         if origin is None or now < origin + timedelta(days=delay):
             return "waiting"
+    if item.marketplace_consent_required:
+        return "marketplace_consent_required"
     return None
 
 

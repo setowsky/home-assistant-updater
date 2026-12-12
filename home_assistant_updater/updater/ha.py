@@ -217,6 +217,18 @@ class HomeAssistant:
                 for row in states if row["entity_id"].startswith("update.")
             ),
         }
+        if any(item.available and item.installable and item.source == "marketplace" for item in items):
+            try:
+                info = await self.ws("marketplace/info")
+            except APIError:
+                pass  # Keep the catalogue usable if the Marketplace status is unavailable.
+            else:
+                if isinstance(info, dict) and isinstance(info.get("warning_accepted"), bool):
+                    accepted = info["warning_accepted"]
+                    health["marketplace_warning_accepted"] = accepted
+                    for item in items:
+                        if item.source == "marketplace":
+                            item.marketplace_consent_required = not accepted
         return preferred_entities(items), health
 
     async def refresh(self):

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.7
+
+- Check Marketplace consent and report missing consent separately.
+- Defer affected Marketplace updates and continue other eligible updates, including in an existing queue.
+
 ## 1.0.6
 
 - Explain the configuration check and backup before a manual installation starts.

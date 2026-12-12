@@ -7,6 +7,10 @@ LABELS = {
                             "Przyjęto ręczne zlecenie. Najpierw sprawdzenie systemu i kopia."),
     "window_queued": ("Update queued for the next window", "Zlecenie czeka na okno serwisowe"),
     "manual_cancelled": ("Update request cancelled", "Anulowano zlecenie aktualizacji"),
+    "marketplace_consent_required": (
+        "Marketplace requires administrator consent. Open Settings → Marketplace. Other eligible updates can continue.",
+        "Marketplace wymaga zgody administratora. Otwórz Ustawienia → Marketplace. Pozostałe dozwolone aktualizacje mogą być kontynuowane.",
+    ),
     "queued_request_missing": ("The request has already started or been cancelled", "Zlecenie zostało już uruchomione albo anulowane"),
     "installation_disabled": ("This mode does not allow installation", "Ten tryb nie zezwala na instalację"),
     "request_queued": ("Request accepted", "Przyjęto żądanie"),

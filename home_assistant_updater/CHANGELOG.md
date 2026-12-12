@@ -1,3 +1,7 @@
+## 1.0.7
+
+- Notify the administrator when Marketplace consent is missing and continue the remaining queue.
+
 ## 1.0.6
 
 - Explain the manual preflight in the dashboard and preserve the result of a cancelled or blocked request.

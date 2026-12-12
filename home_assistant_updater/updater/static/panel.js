@@ -177,8 +177,9 @@ function paintOverview(root) {
   const body = root.querySelector("#overview-body");
   if (!title || !body) return;
   const next = activity.resume_at || data.next;
+  const consentBlocked = Object.values(data.blocked).includes("marketplace_consent_required");
   const stamp = JSON.stringify([activity, data.message, data.paused, data.checked, data.next, data.last_session,
-    data.last_backup, data.updated, data.settings.mode, system, count, own]);
+    data.last_backup, data.updated, data.settings.mode, system, count, own, consentBlocked]);
   if (body.dataset.status === stamp) return;
   body.dataset.status = stamp;
   const working = activity.stage !== "idle";
@@ -273,6 +274,7 @@ function paintOverview(root) {
       t(result.code) + " · " + date(result.date)]]));
   }
   body.replaceChildren(
+    ...(consentBlocked ? [node("p",t("marketplace_consent_required"),"notice")] : []),
     ...(data.message && !(data.message === "outside_window" && activity.stage.startsWith("window_")) ? [node("p",t(data.message),"notice")] : []),
     el("section","metrics",
       metric(lang("Available updates","Dostępne aktualizacje"),count),
@@ -317,7 +319,8 @@ function updates() {
       const status = data.blocked[item.key] || (!item.installable ? "manual_required" : item.compatibility);
       const install = button(lang("Install","Zainstaluj"),() => command("apply",item.key));
       install.disabled = !item.available || !item.installable || item.native || skipped
-        || data.activity.active || !!data.activity.queued_request || data.paused || ["notify","dry"].includes(data.settings.mode);
+        || item.marketplace_consent_required || data.activity.active || !!data.activity.queued_request
+        || data.paused || ["notify","dry"].includes(data.settings.mode);
       const actions = el("div","right",install);
       if (item.available && item.target) {
         actions.append(button(skipped ? lang("Unskip","Cofnij pominięcie") : lang("Skip version","Pomiń wersję"),
