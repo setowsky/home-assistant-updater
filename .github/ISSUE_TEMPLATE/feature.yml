@@ -1,0 +1,9 @@
+name: Feature request / Propozycja funkcji
+description: Describe the maintenance workflow you want to improve.
+body:
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Use case and desired behavior / Zastosowanie i oczekiwane działanie
+    validations:
+      required: true

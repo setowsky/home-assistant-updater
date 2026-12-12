@@ -1,0 +1,21 @@
+name: Bug report / Zgłoszenie błędu
+description: Report a reproducible problem in Home Assistant Updater.
+title: "[Bug] "
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected behavior / Kroki i oczekiwany wynik
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Updater, Core, Supervisor, OS and architecture / Wersje i architektura
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized codes from the Logs tab / Oczyszczone kody z zakładki Logi
+      description: Remove credentials, private repository names, device names, network details and backups.
