@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Use the Supervisor v1 catalog refresh endpoint authorized for the app's manager role.
+- Keep Dry Run catalog checks read-only and suppress outbound notifications in Dry Run.
+
 ## 1.0.0
 
 - Durable maintenance queue and history, maintenance windows, exclusions and five operating modes.

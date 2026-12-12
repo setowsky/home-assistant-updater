@@ -38,7 +38,7 @@ class Engine:
         return [Candidate.model_validate(i) for i in self.db.get("items", [])], self.db.get("health", {})
 
     async def scan(self, *, refresh=False, persist=True):
-        if refresh:
+        if refresh and self.db.settings().mode != Mode.DRY:
             try:
                 await self.ha.refresh()
             except APIError as exc:
@@ -58,7 +58,7 @@ class Engine:
                 x for x in items if x.available and
                 ((x.key, x.target) not in prior or not prior[(x.key, x.target)].available)
             ]
-            if available:
+            if available and self.db.settings().mode != Mode.DRY:
                 await self.notify("updates_found", [f"{i.name} · {i.target}" for i in available])
                 problematic = [i.name for i in available if i.compatibility in {"breaking", "withdrawn"}]
                 if problematic:

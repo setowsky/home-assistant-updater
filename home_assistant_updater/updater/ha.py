@@ -217,8 +217,15 @@ class HomeAssistant:
         return preferred_entities(items), health
 
     async def refresh(self):
-        await self.sup("/reload_updates", {}, timeout=40)
-        await self.sup("/store/reload", {}, timeout=90)
+        # The Supervisor v1 ACL authorizes /refresh_updates for manager apps.
+        # Newer API contracts grant /reload_updates and expose a separate store reload.
+        try:
+            await self.sup("/refresh_updates", {}, timeout=120)
+        except APIError as exc:
+            if exc.status not in {403, 404, 405}:
+                raise
+            await self.sup("/reload_updates", {}, timeout=40)
+            await self.sup("/store/reload", {}, timeout=90)
 
     async def validate(self):
         await self.sup("/core/check", {}, timeout=180)

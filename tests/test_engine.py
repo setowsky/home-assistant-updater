@@ -19,6 +19,7 @@ class MockHA:
         self.reboots = 0
         self.restarts = 0
         self.validations = 0
+        self.refreshes = 0
         self.health = {
             "healthy": True, "supported": True, "core_state": "RUNNING", "disk_free": 22.4,
             "timezone": "Europe/Warsaw", "internet": True, "busy": False,
@@ -33,7 +34,7 @@ class MockHA:
         pass
 
     async def refresh(self):
-        pass
+        self.refreshes += 1
 
     async def validate(self):
         self.validations += 1
@@ -260,3 +261,12 @@ async def test_grouped_community_restart(env):
     await steps(engine, 15)
     assert ha.restarts == 1
     assert db.get("session")["state"] == "done"
+
+async def test_dry_mode_reads_without_refreshing_or_notifying(env):
+    db, ha, _, engine = env
+    db.put(settings=Settings(mode=Mode.DRY).model_dump(mode="json"))
+    ha.items = [package("addon")]
+    await engine.tick()
+    assert db.get("scan")
+    assert not ha.refreshes
+    assert not ha.notifications

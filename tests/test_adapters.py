@@ -1,4 +1,4 @@
-from updater.ha import active_jobs, preferred_entities, software_key
+from updater.ha import APIError, HomeAssistant, active_jobs, preferred_entities, software_key
 from updater.policy import Candidate, Category
 
 
@@ -17,3 +17,34 @@ def test_tracks_supervisor_and_nested_external_jobs():
         {"name":"supervisor_update","done":False}
     ]}])
     assert not active_jobs([{"name":"addon_manager_update","done":True}])
+
+async def test_refresh_uses_manager_acl_for_supervisor_v1():
+    api = HomeAssistant("fixture-only")
+    calls = []
+
+    async def sup(path, _body, **_kwargs):
+        calls.append(path)
+
+    api.sup = sup
+    try:
+        await api.refresh()
+        assert calls == ["/refresh_updates"]
+    finally:
+        await api.close()
+
+
+async def test_refresh_falls_back_to_new_supervisor_routes():
+    api = HomeAssistant("fixture-only")
+    calls = []
+
+    async def sup(path, _body, **_kwargs):
+        calls.append(path)
+        if path == "/refresh_updates":
+            raise APIError("api_rejected", status=404)
+
+    api.sup = sup
+    try:
+        await api.refresh()
+        assert calls == ["/refresh_updates", "/reload_updates", "/store/reload"]
+    finally:
+        await api.close()
