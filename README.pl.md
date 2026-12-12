@@ -18,6 +18,10 @@ Home Assistant Updater to społecznościowy dodatek do planowania i nadzorowania
 
 Obsługiwane architektury to amd64 i aarch64 z HAOS. Dodatek korzysta z Supervisora i API Core. Obsługa HACS i Marketplace zależy od funkcji udostępnianych przez encje `update`. Samodzielny Home Assistant Core i Home Assistant Container nie mają wymaganego Supervisora. [Instrukcja użytkownika](docs/operation.pl.md) opisuje obsługiwane aktualizacje, wymagania, uprawnienia i odzyskiwanie.
 
+## Wydania Updatera i bieżący stan
+
+Po odświeżeniu sklepu nowe wydania Updatera pojawiają się w **Ustawienia → System → Aktualizacje**. Dodatek wysyła też jedno powiadomienie o nowej wykrytej wersji przez wybrane kanały. W Przeglądzie widać zainstalowaną wersję, odnośnik do wydania, bieżący etap działania i najbliższe okno, jeśli praca czeka.
+
 ## Przykład
 
 W **Ustawieniach** wybierz tryb Automatyczny, 03:00 codziennie, 120 minut okna i sprawdzanie co 60 minut. Zachowuj 5 zweryfikowanych kopii lokalnych i użyj powiadomień trwałych Home Assistant. Nowe miesięczne wydania Core czekają domyślnie 3 dni. Firmware wymaga osobnego włączenia.

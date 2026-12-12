@@ -1,6 +1,20 @@
 """Messages shared by the API and Home Assistant notifications."""
 
 LABELS = {
+    "updater_update_found": ("Home Assistant Updater has a new version", "Dostępna nowa wersja Home Assistant Updater"),
+    "request_queued": ("Request accepted", "Przyjęto żądanie"),
+    "checking_catalog": ("Checking available updates", "Sprawdzanie dostępnych aktualizacji"),
+    "checking_system": ("Checking system readiness", "Sprawdzanie gotowości systemu"),
+    "checking_configuration": ("Checking Home Assistant configuration", "Sprawdzanie konfiguracji Home Assistant"),
+    "preparing_queue": ("Preparing the next step", "Przygotowanie kolejnego kroku"),
+    "creating_backup": ("Creating full backup", "Tworzenie pełnej kopii"),
+    "verifying_backup": ("Verifying backup", "Weryfikacja kopii zapasowej"),
+    "verifying_update": ("Verifying installed version", "Weryfikacja zainstalowanej wersji"),
+    "checking_restart": ("Checking readiness for restart", "Sprawdzanie gotowości do restartu"),
+    "restarting": ("Waiting for the system to return", "Oczekiwanie na powrót systemu"),
+    "window_start": ("Installation has not started yet", "Instalacja jeszcze się nie rozpoczęła"),
+    "window_resume": ("Queue waiting for the next window", "Kolejka czeka na następne okno"),
+    "window_restart": ("Restart waiting for the next window", "Restart czeka na następne okno"),
     "updates_found": ("Updates available", "Dostępne aktualizacje"),
     "compatibility": ("Review compatibility before installing", "Sprawdź zgodność przed instalacją"),
     "session_started": ("Maintenance started", "Rozpoczęto sesję aktualizacji"),

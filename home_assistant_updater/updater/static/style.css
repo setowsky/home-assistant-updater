@@ -74,3 +74,6 @@ dialog form { display:flex; justify-content:flex-end; margin-top:12px }
 dialog li { margin-bottom:5px; overflow-wrap:anywhere }
 @media(max-width:850px) { .entry { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }.entry .right { grid-column:1/-1; justify-content:flex-start } }
 @media(max-width:630px) { .shell { padding-top:12px }.masthead { padding-bottom:16px }.hero,.columns,.settings { grid-template-columns:1fr }.metrics { grid-template-columns:repeat(2,minmax(0,1fr)) }.brand { gap:8px }.brand img { width:37px; height:37px }.status { padding:6px 8px }.entry { gap:8px }.masthead { align-items:flex-start }.hero p { font-size:.9rem } }
+
+.live-detail { border-left:3px solid var(--accent); margin:12px 0 15px; padding:6px 12px; }
+.live-detail p { margin-top:5px; font-size:.875rem; color:var(--muted); line-height:1.45; }

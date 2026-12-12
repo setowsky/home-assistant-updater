@@ -24,6 +24,9 @@ class Engine:
         self.clock = clock
         self.wake = asyncio.Event()
         self.command = None
+        self.phase = None
+        self.job_progress = None
+        self.job_done = False
 
     def log(self, level, code):
         self.db.log(self.clock().isoformat(), level, code)
@@ -59,7 +62,16 @@ class Engine:
                 ((x.key, x.target) not in prior or not prior[(x.key, x.target)].available)
             ]
             if available and self.db.settings().mode != Mode.DRY:
-                await self.notify("updates_found", [f"{i.name} · {i.target}" for i in available])
+                others = [f"{i.name} · {i.target}" for i in available if i.category != Category.SELF]
+                if others:
+                    await self.notify("updates_found", others)
+                for item in available:
+                    if item.category == Category.SELF and item.target != self.db.get("last_updater_notice"):
+                        details = [f"{item.installed or '—'} → {item.target}"]
+                        if item.link:
+                            details.append(item.link)
+                        await self.notify("updater_update_found", details)
+                        self.db.put(last_updater_notice=item.target)
                 problematic = [i.name for i in available if i.compatibility in {"breaking", "withdrawn"}]
                 if problematic:
                     await self.notify("compatibility", problematic)
@@ -120,6 +132,8 @@ class Engine:
                 # Third-party errors sometimes include headers and payloads.
                 self.log("error", "unexpected_error")
                 self.db.put(api_error="unexpected_error")
+            finally:
+                self.phase = None
             try:
                 await asyncio.wait_for(self.wake.wait(), timeout=12)
             except TimeoutError:
@@ -141,7 +155,9 @@ class Engine:
             return
         last = self.db.get("scan")
         if command == "scan" or not last or elapsed(last, self.clock()) >= settings.check_minutes * 60:
+            self.phase = "checking_catalog"
             await self.scan(refresh=True)
+            self.phase = None
             self.db.put(api_error=None)
         if self.db.get("paused") or settings.mode not in {Mode.AUTOMATIC, Mode.SAFE}:
             return
@@ -151,6 +167,10 @@ class Engine:
             await self.start(settings, slot=current[0].isoformat())
 
     async def start(self, settings, *, manual=False, selected=None, backup_only=False, slot=None):
+        self.phase = "checking_system"
+        self.job_progress = None
+        self.job_done = False
+        self.db.put(action_status=None, api_error=None)
         items, health = await self.scan()
         if not backup_only:
             if self.db.get("paused") or settings.mode in {Mode.NOTIFY, Mode.DRY}:
@@ -170,6 +190,7 @@ class Engine:
             await self.diagnostic(issue)
             return
         if not backup_only:
+            self.phase = "checking_configuration"
             try:
                 await self.ha.validate()
             except APIError as exc:
@@ -263,6 +284,8 @@ class Engine:
         if not self.may_dispatch(session, self.db.settings(), health):
             return
         self.log("info", "install_started")
+        self.job_progress = None
+        self.job_done = False
         session["pending"] = {"since": self.clock().isoformat(), "job": None, "rejected": False}
         session["attempts"] += 1
         self.db.put(session=session)
@@ -286,6 +309,8 @@ class Engine:
         return True
 
     async def start_backup(self, session, settings, purpose):
+        self.job_progress = None
+        self.job_done = False
         marker = uuid4().hex
         name = f"Home Assistant Updater {marker}"
         session["backup_intent"] = {
@@ -311,11 +336,18 @@ class Engine:
                 raise
             return {}
 
+    def track_job(self, job):
+        self.job_done = job.get("done") is True
+        value = job.get("progress")
+        self.job_progress = value if type(value) in {int, float} and 0 <= value <= 100 else None
+
     async def finish_backup(self, session):
         intent = session["backup_intent"]
         job = await self.read_job(intent["job"])
+        self.track_job(job)
         if job.get("done") is False:
             return
+        self.phase = "verifying_backup"
         if job.get("errors"):
             await self.end(session, "backup_failed")
             return
@@ -354,6 +386,7 @@ class Engine:
         items, health = await self.scan()
         current = next((i for i in items if i.key == target.key), None)
         job = await self.read_job(pending["job"])
+        self.track_job(job)
         age = elapsed(pending["since"], self.clock())
         if job.get("done") is False:
             return
@@ -374,6 +407,7 @@ class Engine:
             return
         if health["busy"]:
             return
+        self.phase = "verifying_update"
         if current and current.installed == target.target and health.get("core_state") == "RUNNING" and health["healthy"]:
             if target.health == "started" and current.health != "started":
                 if age > 600:
@@ -396,6 +430,7 @@ class Engine:
             await self.fail_item(session, target, "verification_timeout")
 
     async def restart_core(self, session):
+        self.phase = "checking_restart"
         settings = self.db.settings()
         try:
             await self.ha.validate()
@@ -445,6 +480,8 @@ class Engine:
         session["position"] += 1
         session["pending"] = None
         session["attempts"] = 0
+        self.job_progress = None
+        self.job_done = False
         if outcome == "updated":
             session["completed"].append(f"{item.name} · {item.target}")
         elif outcome == "failed":

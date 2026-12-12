@@ -1,0 +1,68 @@
+from datetime import UTC, datetime, timedelta
+
+from test_engine import MockHA, package
+from updater.activity import live_activity
+from updater.engine import Engine
+from updater.policy import Category, Mode, Settings
+from updater.store import Store
+
+
+async def test_manual_request_outside_window_reports_no_installation(tmp_path):
+    db = Store(tmp_path / "data.sqlite")
+    settings = Settings(mode=Mode.MANUAL)
+    db.put(settings=settings.model_dump(mode="json"))
+    now = datetime(2026, 12, 12, 12, tzinfo=UTC)
+    ha = MockHA()
+    ha.items = [package("addon")]
+    worker = Engine(db, ha, lambda: now)
+    assert worker.request("apply")
+    await worker.tick()
+    worker.phase = None
+    status = live_activity(worker, db.get("session"), ha.health, settings, now)
+    assert status["stage"] == "window_start"
+    assert status["resume_at"] == "2026-12-13T02:00:00+00:00"
+    assert not status["active"] and not status["automatic"]
+    assert not ha.installs
+    db.close()
+
+
+def test_job_progress_and_restart_delay_are_distinct(tmp_path):
+    db = Store(tmp_path / "data.sqlite")
+    settings = Settings()
+    now = datetime(2026, 12, 12, 2, tzinfo=UTC)
+    worker = Engine(db, MockHA(), lambda: now)
+    session = {"queue": [{"name": "Example", "target": "1.1"}], "position": 0, "state": "starting",
+               "backup_intent": {"since": now.isoformat()}}
+    worker.track_job({"progress": 36})
+    first = live_activity(worker, session, worker.ha.health, settings, now)
+    assert first["stage"] == "creating_backup"
+    assert first["progress"] == 36
+    worker.track_job({"done": True, "progress": 100})
+    assert live_activity(worker, session, worker.ha.health, settings, now)["stage"] == "verifying_backup"
+    session.update(backup_intent=None, restart_needed=True, position=1)
+    db.put(action_status="outside_window")
+    after = now + timedelta(hours=4)
+    finish = live_activity(worker, session, worker.ha.health, settings, after)
+    assert finish["stage"] == "window_restart"
+    assert finish["progress"] is None and finish["position"] == 1
+    db.close()
+
+
+async def test_updater_release_gets_one_notice_and_release_link(tmp_path):
+    db = Store(tmp_path / "data.sqlite")
+    ha = MockHA()
+    ha.items = [
+        package("addon", Category.SELF, link="https://example.com/releases/1.1"),
+        package("community", Category.COMMUNITY),
+    ]
+    worker = Engine(db, ha)
+    await worker.scan()
+    await worker.scan()
+    ha.items[0].available = False
+    await worker.scan()
+    ha.items[0].available = True
+    await worker.scan()
+    assert len(ha.notifications) == 2
+    assert "https://example.com/releases/1.1" in ha.notifications[1]
+    assert "1.0 → 1.1" in ha.notifications[1]
+    db.close()

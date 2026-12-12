@@ -18,6 +18,10 @@ Home Assistant Updater is a community app for scheduling and supervising mainten
 
 Targets are HAOS on amd64 and aarch64. The app uses Supervisor and Core APIs. HACS and Marketplace support depends on what the installed versions expose through `update` entities. HA Container and independently managed Core installations lack the required Supervisor. See the [operator guide](docs/operation.md) for version coverage, permissions, backup setup, supported update types and recovery.
 
+## Updater releases and live activity
+
+Home Assistant lists Updater releases under **Settings → System → Updates** after its app store refreshes. The Updater also sends one notice per newly detected release through its configured channels. The dashboard shows the installed version, an available release link, the current maintenance phase and the next window if work is waiting.
+
 ## Example
 
 In **Settings**, choose Automatic, 03:00 every day, a 120-minute window and a 60-minute check interval. Keep 5 verified backups on local storage and use persistent notifications. Core monthly releases wait 3 days by default. Device firmware stays excluded unless you enable it explicitly.

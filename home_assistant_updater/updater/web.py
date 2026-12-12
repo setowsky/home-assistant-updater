@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
+from .activity import live_activity
 from .engine import Engine
 from .ha import APIError, HomeAssistant
 from .integration import command_loop, state_loop
@@ -144,6 +145,7 @@ def create_app(engine=None, *, ingress=INGRESS):
             "items": items, "system": system, "blocked": blocked,
             "settings": settings, "session": session, "checked": worker.db.get("scan"),
             "last_session": worker.db.get("last_session"), "next": next_slot,
+            "activity": live_activity(worker, session, system, settings, now),
             "paused": bool(worker.db.get("paused")), "updated": succeeded, "errors": errors,
             "last_backup": next(iter(worker.db.backups()), None),
             "message": worker.db.get("action_status") or worker.db.get("api_error"),

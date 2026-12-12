@@ -165,7 +165,10 @@ class HomeAssistant:
                 available=bool(addon.get("update_available")),
                 installable=addon.get("available", True) is not False and not addon.get("detached") and (not is_self or self_entity is not None),
                 min_core=addon.get("homeassistant"), channel=addon.get("stage"),
-                link=safe_link(addon.get("url")), source="supervisor", health=addon.get("state"),
+                link=(
+                    f"https://github.com/setowsky/home-assistant-updater/releases/tag/v{quote(addon['version_latest'], safe='')}"
+                    if is_self and addon.get("version_latest") else safe_link(addon.get("url"))
+                ), source="supervisor", health=addon.get("state"),
             ))
         for state in states:
             entity = state["entity_id"]

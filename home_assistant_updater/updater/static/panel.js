@@ -145,46 +145,93 @@ async function preview() {
 }
 
 function overview() {
-  const {system, session} = data;
-  const count = data.items.filter(i => i.available).length;
-  const current = session?.queue[session.position];
-  const running = session && !["done","failed"].includes(session.state);
-  const header = running ? t(session.state) : data.paused ? t("paused")
-    : !data.checked ? lang("Waiting for first check","Oczekiwanie na pierwsze sprawdzenie")
-    : count ? lang("Updates available","Dostępne aktualizacje") : lang("System up to date","System jest aktualny");
-  const task = running ? current?.name || lang("Preparing or verifying backup","Przygotowanie lub weryfikacja kopii")
-    : lang("No active task","Brak aktywnego zadania");
-  const pm = node("progress");
-  pm.max = Math.max(1,session?.queue.length || 0);
-  pm.value = session?.position || 0;
-  pm.setAttribute("aria-label", lang("Update progress","Postęp aktualizacji"));
+  const title = el("div", "", node("small",lang("Maintenance overview","Stan serwisowania")), node("h2"), node("p"));
+  title.id = "overview-title";
+  const pause = button("",() => command(data.paused ? "resume" : "pause"));
+  pause.id = "overview-pause";
   const actions = el("div","actions",
     button(lang("Check updates","Sprawdź aktualizacje"),() => command("scan"),true),
     button(lang("Update all","Aktualizuj wszystko"),() => command("apply")),
-    button(data.paused ? lang("Resume","Wznów") : lang("Pause","Wstrzymaj"),() => command(data.paused ? "resume" : "pause")),
-    button(lang("Create backup","Utwórz kopię"),() => command("backup")),
+    pause, button(lang("Create backup","Utwórz kopię"),() => command("backup")),
     button(lang("Dry Run","Symuluj aktualizacje"),preview)
   );
+  const body = node("div");
+  body.id = "overview-body";
+  const view = el("div","",el("section","hero",title,actions),body);
+  paintOverview(view);
+  return view;
+}
+
+function paintOverview(root) {
+  const {system, activity} = data;
+  const count = data.items.filter(i => i.available).length;
+  const current = activity.queue[activity.position];
+  const own = data.items.find(item => item.category === "self");
+  const title = root.querySelector("#overview-title");
+  const body = root.querySelector("#overview-body");
+  if (!title || !body) return;
+  const next = activity.resume_at || data.next;
+  const stamp = JSON.stringify([activity, data.message, data.paused, data.checked, data.next, data.last_session,
+    data.last_backup, data.updated, data.settings.mode, system, count, own]);
+  if (body.dataset.status === stamp) return;
+  body.dataset.status = stamp;
+  const working = activity.stage !== "idle";
+  const task = working ? t(activity.stage) : lang("No active task","Brak aktywnego zadania");
+  const heading = working ? task : !data.checked ? lang("Waiting for first check","Oczekiwanie na pierwsze sprawdzenie")
+    : count ? lang("Updates available","Dostępne aktualizacje") : lang("System up to date","System jest aktualny");
+  title.querySelector("h2").textContent = heading;
+  title.querySelector("p").textContent = next ?
+    (activity.resume_at ? lang("Next window","Najbliższe okno") : lang("Next session","Następna sesja")) + " · " + date(next)
+    : task;
+  root.querySelector("#overview-pause").textContent = data.paused ? lang("Resume","Wznów") : lang("Pause","Wstrzymaj");
+
   const metric = (label,value) => el("div","metric",node("span",label),node("strong",value));
-  return el("div","",
-    el("section","hero",el("div","",node("small",lang("Maintenance overview","Stan serwisowania")),
-      node("h2",header),node("p",data.next ? lang("Next session","Następna sesja") + " · " + date(data.next) : task)),actions),
-    ...(data.message ? [node("p",t(data.message),"notice")] : []),
+  const live = el("section","live-detail",node("strong",task));
+  live.setAttribute("aria-live","polite");
+  if (current) live.append(node("p",current.name + (current.target ? " · " + current.target : "")));
+  if (activity.started) live.append(node("p",lang("Started","Rozpoczęto") + " · " + date(activity.started)));
+  if (activity.resume_at && activity.stage === "window_start" && !activity.automatic) {
+    live.append(node("p",lang("Start the update during the maintenance window.",
+      "Uruchom aktualizację ponownie w oknie serwisowym."),"help"));
+  }
+  if (activity.queue.length) {
+    live.append(node("p",lang("Processed","Przetworzone") + " · " + activity.position + " / " + activity.queue.length));
+  }
+  if (["creating_backup","installing"].includes(activity.stage)) {
+    const pm = node("progress");
+    const percent = activity.progress;
+    pm.max = 100;
+    if (typeof percent === "number") {
+      pm.value = percent;
+      live.append(node("p",lang("Reported by Supervisor","Postęp z Supervisora") + " · " + Math.round(percent) + "%"));
+    } else {
+      live.append(node("p",lang("Progress percentage unavailable","Brak procentowej informacji o postępie")));
+    }
+    pm.setAttribute("aria-label",lang("Current operation progress","Postęp bieżącej operacji"));
+    live.append(pm);
+  }
+  const systemCard = card(lang("System","System"),fields([
+    [t("core"),system.versions?.core || "—"],[t("os"),system.versions?.os || "—"],
+    [t("supervisor"),system.versions?.supervisor || "—"],[t("self"),own?.installed || "—"],
+    [lang("Time zone","Strefa czasowa"),system.timezone || "—"]
+  ]));
+  if (own?.available) {
+    const found = node("p",lang("Updater update available","Dostępna aktualizacja Updatera") + " · " + own.target,"help");
+    if (own.link) found.append(" · ",link(lang("Release notes","Informacje o wydaniu"),own.link));
+    systemCard.append(found);
+  }
+  body.replaceChildren(
+    ...(data.message && !activity.stage.startsWith("window_") ? [node("p",t(data.message),"notice")] : []),
     el("section","metrics",
       metric(lang("Available updates","Dostępne aktualizacje"),count),
       metric(lang("Updated components","Zaktualizowane komponenty"),data.updated),
       metric(lang("Free space","Wolne miejsce"), typeof system.disk_free === "number" ? system.disk_free + " GiB" : "—"),
       metric(lang("Last backup","Ostatnia kopia"),data.last_backup ? t(data.last_backup.status) : "—")),
-    el("div","columns",
-      card(lang("System","System"),fields([
-        [t("core"),system.versions?.core || "—"],[t("os"),system.versions?.os || "—"],
-        [t("supervisor"),system.versions?.supervisor || "—"],
-        [lang("Time zone","Strefa czasowa"),system.timezone || "—"]])),
-      card(lang("Maintenance activity","Aktywność serwisowa"),fields([
+    el("div","columns",systemCard,
+      card(lang("Maintenance activity","Aktywność serwisowa"),live,fields([
         [lang("Last check","Ostatnie sprawdzenie"),date(data.checked)],
         [lang("Last session","Ostatnia sesja"),date(data.last_session)],
-        [lang("Mode","Tryb"),t(data.settings.mode)],
-        [lang("Active task","Aktywne zadanie"),task]]),pm))
+        [lang("Mode","Tryb"),t(data.settings.mode)]])))
   );
 }
 
@@ -407,8 +454,7 @@ async function loadStatus(force=false) {
       header();
       await render();
     } else if (active==="overview") {
-      const focus = document.activeElement;
-      if (!$("content").contains(focus) || focus === $("content")) await render();
+      paintOverview($("content"));
     }
   } catch {
     requestFailed=true;
@@ -416,4 +462,4 @@ async function loadStatus(force=false) {
   }
 }
 void loadStatus(true);
-window.setInterval(()=>{ if (!document.hidden && active !== "settings") void loadStatus(); },10000);
+window.setInterval(()=>{ if (!document.hidden && active === "overview") void loadStatus(); },3000);
