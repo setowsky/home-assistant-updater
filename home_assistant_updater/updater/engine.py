@@ -123,7 +123,8 @@ class Engine:
                 return False
             self.db.put(manual_request={
                 "id": uuid4().hex, "selected": selected, "requested_at": self.clock().isoformat(), "run_now": run_now,
-            }, action_status=None)
+            }, manual_result=None, action_status=None)
+            self.log("info", "manual_queued")
         else:
             self.command = (operation, selected)
         self.wake.set()
@@ -132,9 +133,13 @@ class Engine:
     def cancel_queued_request(self):
         if not self.db.get("manual_request"):
             return False
-        self.db.put(manual_request=None, action_status=None)
+        self.db.put(**self.finish_manual_request("manual_cancelled"), action_status=None)
+        self.log("info", "manual_cancelled")
         self.wake.set()
         return True
+
+    def finish_manual_request(self, code):
+        return {"manual_request": None, "manual_result": {"code": code, "date": self.clock().isoformat()}}
 
     async def run(self):
         while True:
@@ -211,7 +216,11 @@ class Engine:
         if not queue and not backup_only:
             if slot:
                 self.db.put(slot=slot)
-            self.db.put(action_status=blocked.get(selected, "nothing_to_update"), **clear_request)
+            code = blocked.get(selected, "nothing_to_update")
+            result = self.finish_manual_request(code) if requested else {}
+            self.db.put(action_status=code, **result)
+            if requested:
+                self.log("info", code)
             return
         if issue := self.preflight(health, settings, installing=not backup_only):
             await self.diagnostic(issue)
@@ -225,7 +234,8 @@ class Engine:
                     raise
                 if requested and self.db.get("manual_request") != requested:
                     return
-                self.db.put(slot=slot or self.db.get("slot"), **clear_request)
+                result = self.finish_manual_request("config_invalid") if requested else {}
+                self.db.put(slot=slot or self.db.get("slot"), **result)
                 await self.diagnostic("config_invalid")
                 return
             if requested and self.db.get("manual_request") != requested:
@@ -247,6 +257,7 @@ class Engine:
         self.db.put(session=session, slot=slot or self.db.get("slot"), action_status=None,
                     last_diagnostic=None, **clear_request)
         if not backup_only:
+            self.log("info", "session_started")
             await self.notify("session_started", [f"{i.name} · {i.target}" for i in queue])
             self.wake.set()
 

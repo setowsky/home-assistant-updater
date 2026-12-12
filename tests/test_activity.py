@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from test_engine import MockHA, package
 from updater.activity import live_activity
 from updater.engine import Engine
+from updater.ha import APIError
 from updater.policy import Category, Mode, Settings
 from updater.store import Store
 
@@ -92,6 +93,8 @@ async def test_cancelling_a_pending_request_prevents_installation(tmp_path):
     assert worker.request("apply", run_now=True)
     assert worker.cancel_queued_request()
     assert not worker.cancel_queued_request()
+    assert [row["code"] for row in db.logs()] == ["manual_cancelled", "manual_queued"]
+    assert db.get("manual_result") == {"code": "manual_cancelled", "date": now.isoformat()}
     now += timedelta(hours=14, minutes=1)
     await worker.tick()
     assert not ha.installs and db.get("session") is None
@@ -149,11 +152,60 @@ async def test_cancel_during_configuration_check_does_not_dispatch(tmp_path):
     worker = Engine(db, ha, lambda: now)
 
     async def cancel_during_check():
+        status = live_activity(worker, None, ha.health, db.settings(), now)
+        assert status["stage"] == "checking_configuration" and status["manual"]
         assert worker.cancel_queued_request()
 
     ha.validate = cancel_during_check
-    assert worker.request("apply")
+    assert worker.request("apply", run_now=True)
     await worker.tick()
     assert db.get("session") is None
     assert not ha.installs
+    await worker.set_pause(True)
+    await worker.set_pause(False)
+    assert live_activity(worker, None, ha.health, db.settings(), now)["manual_result"]["code"] == "manual_cancelled"
     db.close()
+
+
+async def test_pausing_configuration_check_keeps_manual_request(tmp_path):
+    db = Store(tmp_path / "data.sqlite")
+    db.put(settings=Settings(notifications=[]).model_dump(mode="json"))
+    now = datetime(2026, 12, 12, 12, tzinfo=UTC)
+    ha = MockHA()
+    ha.items = [package("addon")]
+    worker = Engine(db, ha, lambda: now)
+    validate = ha.validate
+
+    async def pause_during_check():
+        await worker.set_pause(True)
+
+    ha.validate = pause_during_check
+    assert worker.request("apply", run_now=True)
+    await worker.tick()
+    assert db.get("manual_request")["run_now"]
+    assert db.get("session") is None
+    ha.validate = validate
+    await worker.set_pause(False)
+    await worker.tick()
+    assert db.get("session")["state"] == "starting"
+    assert not db.get("manual_request") and not ha.installs
+    db.close()
+
+
+async def test_failed_configuration_check_leaves_a_manual_result(tmp_path):
+    with closing(Store(tmp_path / "data.sqlite")) as db:
+        db.put(settings=Settings(notifications=[]).model_dump(mode="json"))
+        now = datetime(2026, 12, 12, 12, tzinfo=UTC)
+        ha = MockHA()
+        ha.items = [package("addon")]
+        worker = Engine(db, ha, lambda: now)
+
+        async def reject_config():
+            raise APIError("api_rejected")
+
+        ha.validate = reject_config
+        assert worker.request("apply", run_now=True)
+        await worker.tick()
+        assert db.get("manual_result") == {"code": "config_invalid", "date": now.isoformat()}
+        assert not db.get("manual_request") and not ha.backup_rows and not ha.installs
+        assert db.logs()[0]["code"] == "config_invalid"

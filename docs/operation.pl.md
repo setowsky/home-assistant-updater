@@ -30,6 +30,8 @@ Domyślnie dozwolone są stabilne wersje liczbowe i wydania ze zweryfikowanym st
 
 Zlecenie zapisane wcześniej na określone okno zachowuje termin po aktualizacji Updatera. Przed startem możesz je anulować albo wybrać **Aktualizuj wszystko**, aby od razu rozpocząć sprawdzanie.
 
+Po ręcznym starcie panel pokazuje sprawdzanie konfiguracji i tworzenie kopii. Instalacja zaczyna się po jej weryfikacji. Jeśli anulujesz ręczne zlecenie przed rozpoczęciem sesji, jego wynik pozostanie w Przeglądzie i Logach.
+
 ## Kopie i odzyskiwanie
 
 Natywne ustawienia kopii Core muszą już zawierać hasło i lokalizację. Updater przekazuje hasło Supervisorowi wyłącznie w pamięci. Przed aktualizacją potwierdza pełną kopię z szyfrowaniem, niezerowym rozmiarem i własnym znacznikiem. Nie ujawnia kluczy w panelu, logach i eksportach. Retencja wymaga wpisu w bazie oraz zgodnego znacznika z archiwum. Kopie związane z błędami są zachowywane.

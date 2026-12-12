@@ -14,6 +14,6 @@ At wider widths, the navigation sits on the left and live maintenance details pr
 
 Live refresh keeps the action controls in place. Show a numerical progress value when the Supervisor reports one. Otherwise, describe the phase and use an indeterminate indicator. Show the next window for startup, queued work and deferred restarts. Show a planned queue and the submission time for pending requests. Reserve in-progress labels and percentages for work that has started. The dashboard renders the same service responses in either language.
 
-Label active and preparing manual sessions as manual work and show the automatic schedule separately. Keep the start controls visible when an older request is waiting for the window.
+Label active and preparing manual sessions as manual work and show the automatic schedule separately. Keep the start controls visible when an older request is waiting for the window. During the configuration check, show what must complete before installation. Keep the most recent cancelled or declined request in the activity summary.
 
 Take README screenshots from the actual application running with a reproducible sandbox backend. Use English for the public screenshot and exclude production device identifiers, private addresses and tokens.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.6
+
+- Explain the configuration check and backup before a manual installation starts.
+- Record manual submissions, cancellations and preflight results so they remain visible after pause or resume.
+
 ## 1.0.5
 
 - Start interactive updates immediately, retaining safety checks, backups and optional restarts.

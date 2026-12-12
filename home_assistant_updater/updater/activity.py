@@ -71,6 +71,7 @@ def live_activity(engine, session, system, settings, now, items=None):
     return {
         "stage": stage,
         "queued_request": request,
+        "manual_result": engine.db.get("manual_result"),
         "window_end": service_window[1].isoformat() if current and service_window and not manual else None,
         "queue": [{"name": item["name"], "target": item.get("target")} for item in queue],
         "position": position,

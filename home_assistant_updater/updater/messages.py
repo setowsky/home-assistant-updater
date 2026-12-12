@@ -3,6 +3,8 @@
 LABELS = {
     "updater_update_found": ("Home Assistant Updater has a new version", "Dostępna nowa wersja Home Assistant Updater"),
     "manual_queued": ("Update request saved", "Zapisano zlecenie aktualizacji"),
+    "manual_run_accepted": ("Manual update accepted. Checks and backup come first.",
+                            "Przyjęto ręczne zlecenie. Najpierw sprawdzenie systemu i kopia."),
     "window_queued": ("Update queued for the next window", "Zlecenie czeka na okno serwisowe"),
     "manual_cancelled": ("Update request cancelled", "Anulowano zlecenie aktualizacji"),
     "queued_request_missing": ("The request has already started or been cancelled", "Zlecenie zostało już uruchomione albo anulowane"),
@@ -33,6 +35,7 @@ LABELS = {
     "internet_unavailable": ("The Supervisor cannot confirm Internet access", "Supervisor nie może potwierdzić dostępu do Internetu"),
     "external_job": ("Another maintenance operation is active", "Trwa inna operacja serwisowa"),
     "paused": ("Updates paused", "Wstrzymano aktualizacje"),
+    "resumed": ("Updates resumed", "Wznowiono aktualizacje"),
     "config_invalid": ("Home Assistant configuration check failed", "Sprawdzenie konfiguracji Home Assistant nie powiodło się"),
     "restart_failed": ("Restart failed", "Restart nie powiódł się"),
     "restart_unverified": ("Restart could not be verified", "Nie udało się potwierdzić restartu"),

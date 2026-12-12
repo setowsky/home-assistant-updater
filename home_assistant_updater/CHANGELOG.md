@@ -1,3 +1,7 @@
+## 1.0.6
+
+- Explain the manual preflight in the dashboard and preserve the result of a cancelled or blocked request.
+
 ## 1.0.5
 
 - Start updates from the dashboard immediately after the preflight and backup.

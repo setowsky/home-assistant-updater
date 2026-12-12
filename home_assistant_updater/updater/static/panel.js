@@ -122,7 +122,7 @@ async function api(path, method="GET", body) {
 async function command(name, component) {
   try {
     await api("action/" + name, "POST", {component});
-    const message = {apply:"manual_queued", cancel_queued:"manual_cancelled"}[name] || "request_queued";
+    const message = {apply:"manual_run_accepted", cancel_queued:"manual_cancelled"}[name] || "request_queued";
     show(t(message));
     await loadStatus();
   } catch (error) { show(t(error.message), true); }
@@ -154,7 +154,7 @@ function overview() {
   pause.id = "overview-pause";
   const apply = button(lang("Update all","Aktualizuj wszystko"),() => command("apply"));
   apply.id = "overview-apply";
-  const cancel = button(lang("Cancel queued update","Anuluj oczekujące zlecenie"),() => command("cancel_queued"));
+  const cancel = button("",() => command("cancel_queued"));
   cancel.id = "overview-cancel";
   const actions = el("div","actions",
     button(lang("Check updates","Sprawdź aktualizacje"),() => command("scan"),true),
@@ -198,7 +198,10 @@ function paintOverview(root) {
   root.querySelector("#overview-pause").textContent = data.paused ? lang("Resume","Wznów") : lang("Pause","Wstrzymaj");
   root.querySelector("#overview-apply").disabled = !!activity.queued_request?.run_now || activity.active || data.paused
     || ["notify","dry"].includes(data.settings.mode);
-  root.querySelector("#overview-cancel").hidden = !activity.queued_request;
+  const cancel = root.querySelector("#overview-cancel");
+  cancel.hidden = !activity.queued_request;
+  cancel.textContent = activity.manual ? lang("Cancel manual request","Anuluj ręczne zlecenie")
+    : lang("Cancel queued update","Anuluj oczekujące zlecenie");
 
   const metric = (label,value) => el("div","metric",node("span",label),node("strong",value));
   const live = el("section","live-detail");
@@ -207,6 +210,9 @@ function paintOverview(root) {
     if (activity.stage === "window_queued") {
       live.append(node("p",lang("This request will start when the window opens. Choose Update all to start the checks now.",
         "To zlecenie ruszy po otwarciu okna. Wybierz Aktualizuj wszystko, aby rozpocząć sprawdzanie teraz.")));
+    } else if (activity.stage === "checking_configuration") {
+      live.append(node("p",lang("Supervisor is checking the configuration. Installation begins after the full backup is verified.",
+        "Supervisor sprawdza konfigurację. Instalacja zacznie się po zweryfikowaniu pełnej kopii.")));
     }
   } else if (activity.stage === "window_start") {
     live.append(node("p",lang("No installation is running. The plan below is checked again when the window opens.",
@@ -261,6 +267,11 @@ function paintOverview(root) {
     ...(activity.manual && data.next ? [[lang("Next automatic session","Następna sesja automatyczna"),date(data.next)]] : []),
     [lang("Mode","Tryb"),t(data.settings.mode)]
   ]));
+  if (!activity.active && !activity.queued_request && activity.manual_result) {
+    const result = activity.manual_result;
+    activityCard.append(fields([[lang("Last manual request","Ostatnie ręczne zlecenie"),
+      t(result.code) + " · " + date(result.date)]]));
+  }
   body.replaceChildren(
     ...(data.message && !(data.message === "outside_window" && activity.stage.startsWith("window_")) ? [node("p",t(data.message),"notice")] : []),
     el("section","metrics",

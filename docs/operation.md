@@ -30,6 +30,8 @@ Only numeric stable versions and releases verified as stable are accepted by def
 
 A request already saved for a maintenance window keeps its timing after upgrading. You can cancel it before it starts, or use **Update all** to begin the checks now.
 
+After a manual start, the dashboard shows the configuration check and backup. Installation begins after the backup is verified. If you cancel the manual request before the session starts, the outcome remains in Dashboard and Logs.
+
 ## Backups and recovery
 
 The native Core backup configuration must already contain a password and a location. The Updater passes the native password to Supervisor in memory. It requires a full backup with a protected copy, nonzero size and its own unique ownership marker before dispatch. It does not expose keys in log output, the UI, settings or exports. Retention uses its database and validates the ownership marker before deleting any old archive. The latest failed session’s copies are retained.
