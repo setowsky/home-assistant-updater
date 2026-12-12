@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.4
+
+- Save manual install requests made outside the maintenance window and allow cancellation before they start.
+- Show the planned components and the request time while waiting, plus the time of the last verified backup.
+
 ## 1.0.3
 
 - Redesign the dashboard with compact navigation, a live queue and clearer maintenance timing.

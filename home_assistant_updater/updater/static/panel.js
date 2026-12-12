@@ -122,7 +122,8 @@ async function api(path, method="GET", body) {
 async function command(name, component) {
   try {
     await api("action/" + name, "POST", {component});
-    show(lang("Request accepted","Przyjęto żądanie"));
+    const message = {apply:"manual_queued", cancel_queued:"manual_cancelled"}[name] || "request_queued";
+    show(t(message));
     await loadStatus();
   } catch (error) { show(t(error.message), true); }
 }
@@ -151,10 +152,13 @@ function overview() {
   title.setAttribute("aria-live","polite");
   const pause = button("",() => command(data.paused ? "resume" : "pause"));
   pause.id = "overview-pause";
+  const apply = button(lang("Update all","Aktualizuj wszystko"),() => command("apply"));
+  apply.id = "overview-apply";
+  const cancel = button(lang("Cancel queued update","Anuluj oczekujące zlecenie"),() => command("cancel_queued"));
+  cancel.id = "overview-cancel";
   const actions = el("div","actions",
     button(lang("Check updates","Sprawdź aktualizacje"),() => command("scan"),true),
-    button(lang("Update all","Aktualizuj wszystko"),() => command("apply")),
-    pause, button(lang("Create backup","Utwórz kopię"),() => command("backup")),
+    apply, cancel, pause, button(lang("Create backup","Utwórz kopię"),() => command("backup")),
     button(lang("Dry Run","Symuluj aktualizacje"),preview)
   );
   const body = node("div");
@@ -167,7 +171,7 @@ function overview() {
 function paintOverview(root) {
   const {system, activity} = data;
   const count = data.items.filter(i => i.available).length;
-  const current = activity.queue[activity.position];
+  const current = activity.active ? activity.queue[activity.position] : null;
   const own = data.items.find(item => item.category === "self");
   const title = root.querySelector("#overview-title");
   const body = root.querySelector("#overview-body");
@@ -191,17 +195,31 @@ function paintOverview(root) {
       : task;
   if (subhead.textContent !== timing) subhead.textContent = timing;
   root.querySelector("#overview-pause").textContent = data.paused ? lang("Resume","Wznów") : lang("Pause","Wstrzymaj");
+  root.querySelector("#overview-apply").disabled = !!activity.queued_request || activity.active
+    || ["notify","dry"].includes(data.settings.mode);
+  root.querySelector("#overview-cancel").hidden = !activity.queued_request;
 
   const metric = (label,value) => el("div","metric",node("span",label),node("strong",value));
   const live = el("section","live-detail");
-  if (!current) live.append(node("p",task));
+  if (activity.queued_request && !activity.active) {
+    live.append(node("p",lang("Requested","Zlecono") + " · " + date(activity.queued_request.requested_at)));
+    if (activity.stage === "window_queued") {
+      live.append(node("p",lang("The request will run automatically when the window opens. A backup is created first.",
+        "Zlecenie uruchomi się po otwarciu okna. Updater najpierw utworzy kopię zapasową.")));
+    }
+  } else if (activity.stage === "window_start") {
+    live.append(node("p",lang("No installation is running. The plan below is checked again when the window opens.",
+      "Żadna instalacja nie trwa. Updater sprawdzi plan ponownie po otwarciu okna.")));
+  } else if (!current) {
+    live.append(node("p",task));
+  }
   if (current) live.append(node("p",current.name + (current.target ? " · " + current.target : "")));
   if (activity.started) live.append(node("p",lang("Started","Rozpoczęto") + " · " + date(activity.started)));
   if (activity.resume_at && activity.stage === "window_start" && !activity.automatic) {
     live.append(node("p",lang("Start the update during the maintenance window.",
       "Uruchom aktualizację ponownie w oknie serwisowym."),"help"));
   }
-  if (activity.queue.length) {
+  if (activity.active && activity.queue.length) {
     live.append(node("p",lang("Processed","Przetworzone") + " · " + activity.position + " / " + activity.queue.length));
   }
   if (["creating_backup","installing"].includes(activity.stage)) {
@@ -228,23 +246,25 @@ function paintOverview(root) {
     systemCard.append(found);
   }
   const queue = activity.queue.map((item, index) => {
-    const status = index < activity.position ? lang("Processed","Przetworzono")
+    const status = !activity.active ? lang("Planned","Zaplanowano")
+      : index < activity.position ? lang("Processed","Przetworzono")
       : index > activity.position ? lang("Waiting","Oczekuje")
       : activity.stage === "installing" ? lang("Installing","Instalowanie")
       : activity.stage === "verifying_update" ? lang("Verifying","Weryfikacja")
       : lang("Next in queue","Następny w kolejce");
     const row = el("li", "queue-row", node("strong",item.name), node("span",item.target || "—"),
       node("span",status));
-    if (index === activity.position) row.setAttribute("aria-current","step");
+    if (activity.active && index === activity.position) row.setAttribute("aria-current","step");
     return row;
   });
   const activityCard = card(lang("Maintenance activity","Aktywność serwisowa"),live,fields([
     [lang("Last check","Ostatnie sprawdzenie"),date(data.checked)],
     [lang("Last session","Ostatnia sesja"),date(data.last_session)],
+    [lang("Last verified backup","Ostatnia zweryfikowana kopia"),date(data.last_backup?.date)],
     [lang("Mode","Tryb"),t(data.settings.mode)]
   ]));
   body.replaceChildren(
-    ...(data.message && !activity.stage.startsWith("window_") ? [node("p",t(data.message),"notice")] : []),
+    ...(data.message && !(data.message === "outside_window" && activity.stage.startsWith("window_")) ? [node("p",t(data.message),"notice")] : []),
     el("section","metrics",
       metric(lang("Available updates","Dostępne aktualizacje"),count),
       metric(lang("Updated components","Zaktualizowane komponenty"),data.updated),
@@ -252,7 +272,8 @@ function paintOverview(root) {
       metric(lang("Last backup","Ostatnia kopia"),data.last_backup ? t(data.last_backup.status) : "—")),
     el("div","columns",activityCard,systemCard),
     ...(queue.length ? [el("section","panel queue-panel",
-      node("h2",lang("Update queue","Kolejka aktualizacji")),el("ol","queue-list",...queue))] : [])
+      node("h2",activity.active ? lang("Update queue","Kolejka aktualizacji") : lang("Next window plan","Plan na najbliższe okno")),
+      el("ol","queue-list",...queue))] : [])
   );
 }
 

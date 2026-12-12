@@ -76,6 +76,7 @@ main:focus { outline:none }
 }
 .button:hover:not(:disabled) { background:var(--subtle); border-color:var(--muted) }
 .button:disabled { opacity:.5; cursor:default }
+.button[hidden] { display:none }
 .primary { background:var(--accent-fill); color:var(--accent-ink); border-color:transparent }
 .primary:hover:not(:disabled) { background:var(--accent); color:var(--accent-ink); border-color:transparent }
 .metrics {

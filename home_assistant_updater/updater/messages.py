@@ -2,6 +2,11 @@
 
 LABELS = {
     "updater_update_found": ("Home Assistant Updater has a new version", "Dostępna nowa wersja Home Assistant Updater"),
+    "manual_queued": ("Update request saved", "Zapisano zlecenie aktualizacji"),
+    "window_queued": ("Update queued for the next window", "Zlecenie czeka na okno serwisowe"),
+    "manual_cancelled": ("Update request cancelled", "Anulowano zlecenie aktualizacji"),
+    "queued_request_missing": ("The request has already started or been cancelled", "Zlecenie zostało już uruchomione albo anulowane"),
+    "installation_disabled": ("This mode does not allow installation", "Ten tryb nie zezwala na instalację"),
     "request_queued": ("Request accepted", "Przyjęto żądanie"),
     "checking_catalog": ("Checking available updates", "Sprawdzanie dostępnych aktualizacji"),
     "checking_system": ("Checking system readiness", "Sprawdzanie gotowości systemu"),

@@ -117,7 +117,21 @@ class Engine:
         session = self.db.get("session")
         if operation != "scan" and session and session["state"] not in {"done", "failed"}:
             return False
-        self.command = (operation, selected)
+        if operation == "apply":
+            if self.db.get("manual_request"):
+                return False
+            self.db.put(manual_request={
+                "id": uuid4().hex, "selected": selected, "requested_at": self.clock().isoformat(),
+            }, action_status=None)
+        else:
+            self.command = (operation, selected)
+        self.wake.set()
+        return True
+
+    def cancel_queued_request(self):
+        if not self.db.get("manual_request"):
+            return False
+        self.db.put(manual_request=None, action_status=None)
         self.wake.set()
         return True
 
@@ -144,15 +158,17 @@ class Engine:
         settings = self.db.settings()
         session = self.db.get("session")
         active = session and session["state"] not in {"done", "failed"}
-        command, selected = self.command or (None, None)
+        command, _ = self.command or (None, None)
         self.command = None
         if active:
             if command == "scan":
+                self.phase = "checking_catalog"
                 await self.scan()
+                self.phase = None
             await self.step(session, settings)
             return
-        if command in {"apply", "backup"}:
-            await self.start(settings, manual=True, selected=selected, backup_only=command == "backup")
+        if command == "backup":
+            await self.start(settings, backup_only=True)
             return
         last = self.db.get("scan")
         if command == "scan" or not last or elapsed(last, self.clock()) >= settings.check_minutes * 60:
@@ -160,20 +176,31 @@ class Engine:
             await self.scan(refresh=True)
             self.phase = None
             self.db.put(api_error=None)
-        if self.db.get("paused") or settings.mode not in {Mode.AUTOMATIC, Mode.SAFE}:
+        if self.db.get("paused") or settings.mode in {Mode.NOTIFY, Mode.DRY}:
             return
         _, health = self.snapshot()
-        current = window(self.clock(), self.zone(health), settings)
-        if current and self.db.get("slot") != current[0].isoformat():
-            await self.start(settings, slot=current[0].isoformat())
+        current = window(self.clock(), self.zone(health), settings) if health.get("timezone") else None
+        if not current:
+            return
+        slot = current[0].isoformat()
+        pending = self.db.get("manual_request")
+        if pending:
+            await self.start(settings, requested=pending, slot=slot if pending["selected"] is None else None)
+        elif settings.mode in {Mode.AUTOMATIC, Mode.SAFE} and self.db.get("slot") != slot:
+            await self.start(settings, slot=slot)
 
-    async def start(self, settings, *, manual=False, selected=None, backup_only=False, slot=None):
+    async def start(self, settings, *, requested=None, backup_only=False, slot=None):
         self.phase = "checking_system"
         self.job_progress = None
         self.job_done = False
         self.db.put(action_status=None, api_error=None)
         items, health = await self.scan()
+        selected = requested["selected"] if requested else None
+        clear_request = {"manual_request": None} if requested else {}
+        if requested and self.db.get("manual_request") != requested:
+            return
         if not backup_only:
+            settings = self.db.settings()
             if self.db.get("paused") or settings.mode in {Mode.NOTIFY, Mode.DRY}:
                 self.db.put(action_status="paused")
                 return
@@ -181,11 +208,11 @@ class Engine:
             if not current:
                 self.db.put(action_status="outside_window")
                 return
-        queue, blocked = plan(items, settings, self.clock(), manual=manual and selected is not None, selected=selected)
+        queue, blocked = plan(items, settings, self.clock(), manual=selected is not None, selected=selected)
         if not queue and not backup_only:
             if slot:
                 self.db.put(slot=slot)
-            self.db.put(action_status=blocked.get(selected, "nothing_to_update"))
+            self.db.put(action_status=blocked.get(selected, "nothing_to_update"), **clear_request)
             return
         if issue := self.preflight(health, settings, installing=not backup_only):
             await self.diagnostic(issue)
@@ -197,11 +224,18 @@ class Engine:
             except APIError as exc:
                 if exc.uncertain:
                     raise
-                if slot:
-                    self.db.put(slot=slot)
+                if requested and self.db.get("manual_request") != requested:
+                    return
+                self.db.put(slot=slot or self.db.get("slot"), **clear_request)
                 await self.diagnostic("config_invalid")
                 return
-            if not window(self.clock(), self.zone(health), self.db.settings()):
+            if requested and self.db.get("manual_request") != requested:
+                return
+            settings = self.db.settings()
+            if self.db.get("paused") or settings.mode in {Mode.NOTIFY, Mode.DRY}:
+                self.db.put(action_status="paused")
+                return
+            if not window(self.clock(), self.zone(health), settings):
                 self.db.put(action_status="outside_window")
                 return
         session = {
@@ -211,7 +245,8 @@ class Engine:
             "restart_needed": False, "failures": [], "completed": [], "attempts": 0,
             "selected": selected, "restart_intent": None,
         }
-        self.db.put(session=session, slot=slot or self.db.get("slot"), action_status=None, last_diagnostic=None)
+        self.db.put(session=session, slot=slot or self.db.get("slot"), action_status=None,
+                    last_diagnostic=None, **clear_request)
         if not backup_only:
             await self.notify("session_started", [f"{i.name} · {i.target}" for i in queue])
 

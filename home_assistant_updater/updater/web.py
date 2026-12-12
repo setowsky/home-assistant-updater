@@ -145,7 +145,7 @@ def create_app(engine=None, *, ingress=INGRESS):
             "items": items, "system": system, "blocked": blocked,
             "settings": settings, "session": session, "checked": worker.db.get("scan"),
             "last_session": worker.db.get("last_session"), "next": next_slot,
-            "activity": live_activity(worker, session, system, settings, now),
+            "activity": live_activity(worker, session, system, settings, now, items),
             "paused": bool(worker.db.get("paused")), "updated": succeeded, "errors": errors,
             "last_backup": next(iter(worker.db.backups()), None),
             "message": worker.db.get("action_status") or worker.db.get("api_error"),
@@ -232,6 +232,11 @@ def create_app(engine=None, *, ingress=INGRESS):
         worker = request.app.state.engine
         if command in {"pause", "resume"}:
             await worker.set_pause(command == "pause")
+        elif command == "cancel_queued":
+            if not worker.cancel_queued_request():
+                raise HTTPException(409, "queued_request_missing")
+        elif command == "apply" and worker.db.settings().mode in {Mode.NOTIFY, Mode.DRY}:
+            raise HTTPException(409, "installation_disabled")
         elif command not in {"scan", "apply", "backup"}:
             raise HTTPException(404, "unknown_action")
         elif not worker.request(command, payload.component):

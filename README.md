@@ -22,6 +22,8 @@ Targets are HAOS on amd64 and aarch64. The app uses Supervisor and Core APIs. HA
 
 Home Assistant lists Updater releases under **Settings → System → Updates** after its app store refreshes. The Updater also sends one notice per newly detected release through its configured channels. The dashboard shows the installed version, an available release link, the current maintenance phase and the next window if work is waiting.
 
+Clicking **Update all** outside the configured hours saves a request for the next window. The dashboard lists the plan and allows cancellation until maintenance begins. A manual backup can start outside the maintenance window.
+
 ## Example
 
 In **Settings**, choose Automatic, 03:00 every day, a 120-minute window and a 60-minute check interval. Keep 5 verified backups on local storage and use persistent notifications. Core monthly releases wait 3 days by default. Device firmware stays excluded unless you enable it explicitly.

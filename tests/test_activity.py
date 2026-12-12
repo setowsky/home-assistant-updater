@@ -19,10 +19,37 @@ async def test_manual_request_outside_window_reports_no_installation(tmp_path):
     await worker.tick()
     worker.phase = None
     status = live_activity(worker, db.get("session"), ha.health, settings, now)
-    assert status["stage"] == "window_start"
+    assert status["stage"] == "window_queued"
+    assert status["queued_request"]
+    assert status["queue"] == [{"name": "addon", "target": "1.1"}]
     assert status["resume_at"] == "2026-12-13T02:00:00+00:00"
     assert not status["active"] and not status["automatic"]
     assert not ha.installs
+    db.close()
+
+    reopened = Store(tmp_path / "data.sqlite")
+    later = now + timedelta(hours=14, minutes=1)
+    worker = Engine(reopened, ha, lambda: later)
+    await worker.tick()
+    assert reopened.get("session")["state"] == "starting"
+    assert reopened.get("manual_request") is None
+    assert not ha.installs
+    reopened.close()
+
+
+async def test_cancelling_a_pending_request_prevents_installation(tmp_path):
+    db = Store(tmp_path / "data.sqlite")
+    db.put(settings=Settings(mode=Mode.MANUAL).model_dump(mode="json"))
+    now = datetime(2026, 12, 12, 12, tzinfo=UTC)
+    ha = MockHA()
+    ha.items = [package("addon")]
+    worker = Engine(db, ha, lambda: now)
+    assert worker.request("apply")
+    assert worker.cancel_queued_request()
+    assert not worker.cancel_queued_request()
+    now += timedelta(hours=14, minutes=1)
+    await worker.tick()
+    assert not ha.installs and db.get("session") is None
     db.close()
 
 
@@ -66,4 +93,22 @@ async def test_updater_release_gets_one_notice_and_release_link(tmp_path):
     assert len(ha.notifications) == 2
     assert "https://example.com/releases/1.1" in ha.notifications[1]
     assert "1.0 → 1.1" in ha.notifications[1]
+    db.close()
+
+async def test_cancel_during_configuration_check_does_not_dispatch(tmp_path):
+    db = Store(tmp_path / "data.sqlite")
+    db.put(settings=Settings(mode=Mode.MANUAL).model_dump(mode="json"))
+    now = datetime(2026, 12, 12, 2, 1, tzinfo=UTC)
+    ha = MockHA()
+    ha.items = [package("addon")]
+    worker = Engine(db, ha, lambda: now)
+
+    async def cancel_during_check():
+        assert worker.cancel_queued_request()
+
+    ha.validate = cancel_during_check
+    assert worker.request("apply")
+    await worker.tick()
+    assert db.get("session") is None
+    assert not ha.installs
     db.close()

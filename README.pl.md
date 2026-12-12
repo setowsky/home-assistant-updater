@@ -22,6 +22,8 @@ Obsługiwane architektury to amd64 i aarch64 z HAOS. Dodatek korzysta z Supervis
 
 Po odświeżeniu sklepu nowe wydania Updatera pojawiają się w **Ustawienia → System → Aktualizacje**. Dodatek wysyła też jedno powiadomienie o nowej wykrytej wersji przez wybrane kanały. W Przeglądzie widać zainstalowaną wersję, odnośnik do wydania, bieżący etap działania i najbliższe okno, jeśli praca czeka.
 
+Kliknięcie **Aktualizuj wszystko** poza oknem serwisowym zapisuje zlecenie na najbliższe okno. Przegląd pokazuje plan i pozwala anulować zlecenie przed rozpoczęciem sesji. Ręczną kopię można wykonać także poza oknem.
+
 ## Przykład
 
 W **Ustawieniach** wybierz tryb Automatyczny, 03:00 codziennie, 120 minut okna i sprawdzanie co 60 minut. Zachowuj 5 zweryfikowanych kopii lokalnych i użyj powiadomień trwałych Home Assistant. Nowe miesięczne wydania Core czekają domyślnie 3 dni. Firmware wymaga osobnego włączenia.
