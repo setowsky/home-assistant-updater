@@ -257,7 +257,7 @@ function numberControl(value,min,max,step=1) {
   input.type="number"; input.value=value; input.min=min; input.max=max; input.step=step; input.required=true;
   return input;
 }
-function field(label,input) { return el("label","",node("span",label),input); }
+function field(label,input) { input.setAttribute("aria-label",label); return el("label","",node("span",label),input); }
 function check(label,on,callback) {
   const input=node("input"); input.type="checkbox"; input.checked=Boolean(on);
   input.addEventListener("change",() => callback(input.checked));
@@ -311,6 +311,10 @@ function settingsView() {
         "Natywny mechanizm Supervisora korzysta z własnych ustawień."),"help")),
     section(lang("Appearance and notifications","Wygląd i powiadomienia"),el("div","fields",
       choice("language",lang("Language","Język"),locales),choice("theme",lang("Theme","Motyw"),theme)),
+      check(lang("Expose status as Home Assistant states","Udostępnij stany w Home Assistant"),
+        config.home_assistant_states,checked=>{config.home_assistant_states=checked;}),
+      check(lang("Accept commands from Home Assistant automations","Zezwól na polecenia z automatyzacji"),
+        config.automation_commands,checked=>{config.automation_commands=checked;}),
       ...recipients.map(name=>check(name,config.notifications.includes(name),checked=>{
         config.notifications=checked?[...config.notifications,name]:config.notifications.filter(x=>x!==name);
       })))

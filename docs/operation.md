@@ -40,6 +40,12 @@ When a failure pauses the queue, use **History** and **Backups** to identify the
 - `homeassistant_api` allows reading Core configuration and update entities, selecting notification services, calling `update.install` and reusing the native backup configuration.
 - Ingress is limited to the Supervisor and the admin panel. No host ports, Docker socket, host mounts or privileged mode are required. Release metadata requests go to public GitHub repositories with neither the instance token nor device identifiers.
 
+## Automations and status
+
+Two switches in Settings enable these independently. **Expose status as Home Assistant states** publishes ten transient REST states with the prefix `sensor.home_assistant_updater_`. They reappear after a Core restart. This uses the documented state endpoint and does not add a device or integration to the entity registry.
+
+For **Accept commands from Home Assistant automations**, add the [Write data to app stdin](https://www.home-assistant.io/actions/hassio.app_stdin/) action in an automation, choose the Updater and send an object such as `{"command":"scan"}`. Commands are `scan`, `backup`, `apply`, `pause` and `resume`. Older Core versions label this action `hassio.addon_stdin`. The update engine applies the same window and backup checks to automation requests.
+
 ## FAQ
 
 **No updates?** Check Home Assistant’s native update page, log codes, window and delays. An unavailable update provider or an unknown release version can block installation.

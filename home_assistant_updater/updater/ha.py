@@ -280,11 +280,18 @@ class HomeAssistant:
         return [row["name"] for row in result.get("mounts", []) if row.get("usage") == "backup"]
 
     async def notify_services(self):
-        domains = await self.core("services")
-        return sorted("notify." + name for group in domains if group["domain"] == "notify"
-                      for name in group["services"]) + ["persistent_notification.create"]
+        domains, states = await asyncio.gather(self.core("services"), self.ws("get_states"))
+        services = ["notify." + name for group in domains if group["domain"] == "notify"
+                    for name in group["services"] if name != "send_message"]
+        entities = ["entity:" + item["entity_id"] for item in states if item["entity_id"].startswith("notify.")]
+        return ["persistent_notification.create", *sorted(services + entities)]
 
     async def notify(self, target, title, message):
+        if re.fullmatch(r"entity:notify\.[a-z0-9_]+", target):
+            await self.core("services/notify/send_message", {
+                "entity_id": target.removeprefix("entity:"), "message": f"{title}\n{message}",
+            })
+            return
         if target != "persistent_notification.create" and not re.fullmatch(r"notify\.[a-z0-9_]+", target):
             return
         await self.core("services/" + target.replace(".", "/"), {"title": title, "message": message})

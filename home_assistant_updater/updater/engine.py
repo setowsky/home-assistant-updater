@@ -91,6 +91,13 @@ class Engine:
             "next": next_window(now, self.zone(health), settings).isoformat(),
         }
 
+    async def set_pause(self, paused):
+        self.db.put(paused=paused, action_status=None)
+        self.log("info", "paused" if paused else "resumed")
+        self.wake.set()
+        if paused:
+            await self.notify("paused")
+
     def request(self, operation, selected=None):
         if self.command:
             return False

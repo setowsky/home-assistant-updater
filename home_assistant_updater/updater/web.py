@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .engine import Engine
 from .ha import APIError, HomeAssistant
+from .integration import command_loop, state_loop
 from .messages import LABELS
 from .policy import Mode, Settings, next_window, plan
 from .store import Store
@@ -70,13 +71,15 @@ def create_app(engine=None, *, ingress=INGRESS):
                 ).model_dump(mode="json"))
             ha = HomeAssistant(os.environ["SUPERVISOR_TOKEN"])
             app.state.engine = Engine(store, ha)
-            worker = asyncio.create_task(app.state.engine.run())
+            worker = app.state.engine
+            tasks = [asyncio.create_task(task) for task in (worker.run(), command_loop(worker), state_loop(worker))]
             try:
                 yield
             finally:
-                worker.cancel()
+                for task in tasks:
+                    task.cancel()
                 with suppress(asyncio.CancelledError):
-                    await worker
+                    await asyncio.gather(*tasks, return_exceptions=True)
                 await ha.close()
                 store.close()
 
@@ -226,11 +229,7 @@ def create_app(engine=None, *, ingress=INGRESS):
     async def action(request: Request, command: str, payload: Command):
         worker = request.app.state.engine
         if command in {"pause", "resume"}:
-            worker.db.put(paused=command == "pause", action_status=None)
-            worker.log("info", "paused" if command == "pause" else "resumed")
-            worker.wake.set()
-            if command == "pause":
-                await worker.notify("paused")
+            await worker.set_pause(command == "pause")
         elif command not in {"scan", "apply", "backup"}:
             raise HTTPException(404, "unknown_action")
         elif not worker.request(command, payload.component):

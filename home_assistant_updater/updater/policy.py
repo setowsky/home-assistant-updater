@@ -1,5 +1,6 @@
 """Pure scheduling and eligibility rules."""
 
+import re
 from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
 from zoneinfo import ZoneInfo
@@ -46,6 +47,8 @@ class Settings(BaseModel):
     restart: bool = True
     block_breaking: bool = False
     prereleases: bool = False
+    home_assistant_states: bool = False
+    automation_commands: bool = False
     categories: dict[Category, bool] = Field(default_factory=dict)
     components: dict[str, bool] = Field(default_factory=dict)
     skipped: dict[str, str] = Field(default_factory=dict)
@@ -144,8 +147,12 @@ def reason(item, settings, now, *, manual=False):
             return "prerelease"
         if target and (target.is_prerelease or target.is_devrelease):
             return "prerelease"
-        if not target and item.channel != "verified_stable":
-            return "stability_unknown"
+        if not target:
+            if re.search(r"(?:alpha|beta|nightly|development|dev|\brc\d*)", item.target, re.I):
+                return "prerelease"
+            native_stable_app = item.category in {Category.ADDONS, Category.SELF} and item.channel == "stable"
+            if item.channel != "verified_stable" and not native_stable_app:
+                return "stability_unknown"
     if target and installed and target <= installed:
         return "unavailable"
     safe = settings.mode == Mode.SAFE

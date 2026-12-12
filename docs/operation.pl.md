@@ -40,6 +40,12 @@ Po zatrzymaniu sesji sprawdź **Historię** i **Kopie zapasowe**, aby odnaleźć
 - `homeassistant_api` pozwala czytać konfigurację i encje, wybierać powiadomienia, wywołać `update.install` i użyć istniejącej konfiguracji kopii.
 - Ingress przyjmuje ruch tylko od Supervisora i udostępnia panel administratorom. Nie są wymagane porty hosta, gniazdo Dockera, montowania systemu hosta ani wyłączanie ochrony. Odczyt metadanych publicznych repozytoriów GitHub odbywa się bez tokenu instalacji i identyfikatorów urządzeń.
 
+## Automatyzacje i stany
+
+W Ustawieniach znajdziesz dwa niezależne przełączniki. **Udostępnij stany w Home Assistant** publikuje dziesięć tymczasowych stanów REST z prefiksem `sensor.home_assistant_updater_`. Pojawiają się ponownie po restarcie Core. Ścieżka używa dokumentowanego API stanów i nie dodaje urządzenia do rejestru encji.
+
+Po włączeniu **Zezwól na polecenia z automatyzacji** dodaj akcję [Zapisz dane na stdin aplikacji](https://www.home-assistant.io/actions/hassio.app_stdin/), wybierz Updater i podaj obiekt, np. `{"command":"scan"}`. Dostępne polecenia to `scan`, `backup`, `apply`, `pause` i `resume`. Starszy Core nazywa akcję `hassio.addon_stdin`. Do poleceń z automatyzacji stosowane są te same wymagania okna i kopii.
+
 ## FAQ
 
 **Brak aktualizacji?** Sprawdź natywną zakładkę aktualizacji, logi, okno i datę wykrycia. Dostawca może być chwilowo niedostępny albo typ wydania nie został rozpoznany.
