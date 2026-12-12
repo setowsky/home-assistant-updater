@@ -1,0 +1,7 @@
+configuration:
+  initial_mode:
+    name: Tryb początkowy
+    description: Ustawienie stosowane przy pierwszym uruchomieniu dodatku.
+  initial_language:
+    name: Język początkowy
+    description: Wybierz język przy pierwszym uruchomieniu.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Home Assistant Updater</title>
+  <link rel="icon" href="static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="static/style.css">
+  <script defer src="static/panel.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="brand"><img src="static/mark.svg" width="46" height="46" alt=""><div><h1>Home Assistant Updater</h1><p id="subtitle"></p></div></div>
+      <span class="status" id="status"></span>
+    </header>
+    <nav id="navigation" aria-label="Updater"></nav>
+    <main id="content" tabindex="-1" aria-live="polite"></main>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <dialog id="dialog">
+      <div id="dialog-content"></div>
+      <form method="dialog"><button class="button" id="close-dialog">Close</button></form>
+    </dialog>
+  </div>
+</body>
+</html>

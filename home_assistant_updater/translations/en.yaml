@@ -1,0 +1,7 @@
+configuration:
+  initial_mode:
+    name: Initial mode
+    description: Applies when the app is started for the first time.
+  initial_language:
+    name: Initial language
+    description: Choose the language for the first startup.

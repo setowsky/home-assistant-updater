@@ -1,0 +1,8 @@
+-r home_assistant_updater/requirements.txt
+httpx
+pip-audit
+pytest
+pytest-asyncio
+PyYAML
+ruff
+tzdata

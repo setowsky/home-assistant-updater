@@ -1,0 +1,28 @@
+name: Home Assistant Updater
+version: "1.0.0"
+slug: home_assistant_updater
+description: Schedule sequential Home Assistant updates with verified backups and recovery checkpoints.
+url: https://github.com/setowsky/home-assistant-updater
+arch:
+  - amd64
+  - aarch64
+image: ghcr.io/setowsky/home-assistant-updater
+homeassistant: "2025.10.0"
+startup: application
+boot: auto
+init: false
+watchdog: "http://[HOST]:[PORT:8099]/healthz"
+ingress: true
+ingress_port: 8099
+panel_admin: true
+panel_title: Updater
+panel_icon: mdi:shield-refresh-outline
+hassio_api: true
+hassio_role: manager
+homeassistant_api: true
+options:
+  initial_mode: automatic
+  initial_language: en
+schema:
+  initial_mode: list(automatic|safe|notify|dry|manual)
+  initial_language: list(en|pl)

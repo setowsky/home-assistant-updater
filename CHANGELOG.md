@@ -1,0 +1,9 @@
+# Changelog
+
+## 1.0.0
+
+- Durable maintenance queue and history, maintenance windows, exclusions and five operating modes.
+- Supervisor API and update-entity discovery for apps, HACS, Marketplace, Core and the operating system.
+- Encrypted, verified full backups with independent retention and recovery guidance.
+- Polish and English administration panel with Ingress, light and dark themes, logs and CSV/JSON history.
+- Multi-platform container builds for amd64 and aarch64.
