@@ -37,6 +37,7 @@ def test_job_progress_and_restart_delay_are_distinct(tmp_path):
     first = live_activity(worker, session, worker.ha.health, settings, now)
     assert first["stage"] == "creating_backup"
     assert first["progress"] == 36
+    assert first["window_end"] == "2026-12-12T04:00:00+00:00"
     worker.track_job({"done": True, "progress": 100})
     assert live_activity(worker, session, worker.ha.health, settings, now)["stage"] == "verifying_backup"
     session.update(backup_intent=None, restart_needed=True, position=1)

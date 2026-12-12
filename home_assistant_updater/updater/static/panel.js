@@ -37,6 +37,7 @@ const labels = {
 };
 let data, active = "overview", options = {}, requestFailed = false;
 let search = "", category = "", sorting = "name", logLevel = "", toastTimer;
+let statusRequest = 0;
 const pl = () => data?.settings.language === "pl";
 const lang = (en, polish) => pl() ? polish : en;
 const t = key => data?.messages[key] || labels[key]?.[Number(pl())] || key;
@@ -145,8 +146,9 @@ async function preview() {
 }
 
 function overview() {
-  const title = el("div", "", node("small",lang("Maintenance overview","Stan serwisowania")), node("h2"), node("p"));
+  const title = el("div", "", node("h2"), node("p"));
   title.id = "overview-title";
+  title.setAttribute("aria-live","polite");
   const pause = button("",() => command(data.paused ? "resume" : "pause"));
   pause.id = "overview-pause";
   const actions = el("div","actions",
@@ -179,15 +181,20 @@ function paintOverview(root) {
   const task = working ? t(activity.stage) : lang("No active task","Brak aktywnego zadania");
   const heading = working ? task : !data.checked ? lang("Waiting for first check","Oczekiwanie na pierwsze sprawdzenie")
     : count ? lang("Updates available","Dostępne aktualizacje") : lang("System up to date","System jest aktualny");
-  title.querySelector("h2").textContent = heading;
-  title.querySelector("p").textContent = next ?
-    (activity.resume_at ? lang("Next window","Najbliższe okno") : lang("Next session","Następna sesja")) + " · " + date(next)
-    : task;
+  const headline = title.querySelector("h2");
+  if (headline.textContent !== heading) headline.textContent = heading;
+  const subhead = title.querySelector("p");
+  const timing = activity.window_end && !activity.resume_at
+    ? lang("Current window ends","Koniec bieżącego okna") + " · " + date(activity.window_end)
+    : next
+      ? (activity.resume_at ? lang("Next window","Najbliższe okno") : lang("Next session","Następna sesja")) + " · " + date(next)
+      : task;
+  if (subhead.textContent !== timing) subhead.textContent = timing;
   root.querySelector("#overview-pause").textContent = data.paused ? lang("Resume","Wznów") : lang("Pause","Wstrzymaj");
 
   const metric = (label,value) => el("div","metric",node("span",label),node("strong",value));
-  const live = el("section","live-detail",node("strong",task));
-  live.setAttribute("aria-live","polite");
+  const live = el("section","live-detail");
+  if (!current) live.append(node("p",task));
   if (current) live.append(node("p",current.name + (current.target ? " · " + current.target : "")));
   if (activity.started) live.append(node("p",lang("Started","Rozpoczęto") + " · " + date(activity.started)));
   if (activity.resume_at && activity.stage === "window_start" && !activity.automatic) {
@@ -220,6 +227,22 @@ function paintOverview(root) {
     if (own.link) found.append(" · ",link(lang("Release notes","Informacje o wydaniu"),own.link));
     systemCard.append(found);
   }
+  const queue = activity.queue.map((item, index) => {
+    const status = index < activity.position ? lang("Processed","Przetworzono")
+      : index > activity.position ? lang("Waiting","Oczekuje")
+      : activity.stage === "installing" ? lang("Installing","Instalowanie")
+      : activity.stage === "verifying_update" ? lang("Verifying","Weryfikacja")
+      : lang("Next in queue","Następny w kolejce");
+    const row = el("li", "queue-row", node("strong",item.name), node("span",item.target || "—"),
+      node("span",status));
+    if (index === activity.position) row.setAttribute("aria-current","step");
+    return row;
+  });
+  const activityCard = card(lang("Maintenance activity","Aktywność serwisowa"),live,fields([
+    [lang("Last check","Ostatnie sprawdzenie"),date(data.checked)],
+    [lang("Last session","Ostatnia sesja"),date(data.last_session)],
+    [lang("Mode","Tryb"),t(data.settings.mode)]
+  ]));
   body.replaceChildren(
     ...(data.message && !activity.stage.startsWith("window_") ? [node("p",t(data.message),"notice")] : []),
     el("section","metrics",
@@ -227,11 +250,9 @@ function paintOverview(root) {
       metric(lang("Updated components","Zaktualizowane komponenty"),data.updated),
       metric(lang("Free space","Wolne miejsce"), typeof system.disk_free === "number" ? system.disk_free + " GiB" : "—"),
       metric(lang("Last backup","Ostatnia kopia"),data.last_backup ? t(data.last_backup.status) : "—")),
-    el("div","columns",systemCard,
-      card(lang("Maintenance activity","Aktywność serwisowa"),live,fields([
-        [lang("Last check","Ostatnie sprawdzenie"),date(data.checked)],
-        [lang("Last session","Ostatnia sesja"),date(data.last_session)],
-        [lang("Mode","Tryb"),t(data.settings.mode)]])))
+    el("div","columns",activityCard,systemCard),
+    ...(queue.length ? [el("section","panel queue-panel",
+      node("h2",lang("Update queue","Kolejka aktualizacji")),el("ol","queue-list",...queue))] : [])
   );
 }
 
@@ -414,13 +435,21 @@ function renderRows(kind, rows) {
   return el("div","",toolbar,section);
 }
 
+function paintConnection() {
+  const status = $("status");
+  const online = data.system.healthy && !requestFailed;
+  status.dataset.state = requestFailed ? "offline" : data.paused ? "paused" : online ? "online" : "checking";
+  status.textContent = requestFailed ? lang("Disconnected","Brak połączenia")
+    : data.paused ? lang("Paused","Wstrzymano")
+    : online ? lang("Connected","Połączono") : lang("Checking system","Sprawdzanie systemu");
+}
+
 function header() {
   document.documentElement.lang=data.settings.language;
   document.documentElement.dataset.theme=data.settings.theme;
   $("subtitle").textContent=lang("Home Assistant OS maintenance","Serwisowanie Home Assistant OS");
   $("close-dialog").textContent=lang("Close","Zamknij");
-  $("status").textContent=data.paused ? lang("Paused","Wstrzymano") :
-    data.system.healthy && !requestFailed ? lang("Connected","Połączono") : lang("Checking system","Sprawdzanie systemu");
+  paintConnection();
   $("navigation").replaceChildren(...Object.entries(tabs).map(([key,values])=>{
     const item=button(values[Number(pl())],()=>{ active=key; header(); void render(); });
     if (active===key) item.setAttribute("aria-current","page");
@@ -430,26 +459,31 @@ function header() {
 async function render() {
   const selected=active;
   const content=$("content");
+  const showPage = view => content.replaceChildren(node("h2",tabs[selected][Number(pl())],"page-title"),view);
   try {
     if (selected==="overview") content.replaceChildren(overview());
-    else if (selected==="updates") content.replaceChildren(updates());
+    else if (selected==="updates") showPage(updates());
     else if (selected==="settings") {
       options=await api("options").catch(()=>({}));
-      if (active===selected) content.replaceChildren(settingsView());
+      if (active===selected) showPage(settingsView());
     } else {
       const rows=await api(selected);
-      if (active===selected) content.replaceChildren(renderRows(selected,rows));
+      if (active===selected) showPage(renderRows(selected,rows));
     }
   } catch (error) {
     if (active===selected) content.replaceChildren(node("p",t(error.message),"notice error"));
   }
 }
 async function loadStatus(force=false) {
+  const request = ++statusRequest;
   try {
+    const fresh = await api("status");
+    if (request !== statusRequest) return;
     const oldLanguage = data?.settings.language;
     const init = !data;
-    data=await api("status");
+    data=fresh;
     requestFailed=false;
+    paintConnection();
     if (init || force || oldLanguage!==data.settings.language) {
       header();
       await render();
@@ -457,7 +491,9 @@ async function loadStatus(force=false) {
       paintOverview($("content"));
     }
   } catch {
+    if (request !== statusRequest) return;
     requestFailed=true;
+    if (data) paintConnection();
     if (!data) $("content").replaceChildren(node("p",lang("Unable to connect","Brak połączenia"),"notice error"));
   }
 }

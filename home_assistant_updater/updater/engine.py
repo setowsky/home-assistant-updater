@@ -56,7 +56,8 @@ class Engine:
                 item.first_seen = datetime.fromisoformat(stamp) if isinstance(stamp, str) else stamp
         await self.ha.enrich(items, now)
         if persist:
-            self.db.put(items=[x.model_dump(mode="json") for x in items], health=health, scan=now.isoformat())
+            self.db.put(items=[x.model_dump(mode="json") for x in items], health=health, scan=now.isoformat(),
+                        api_error=None)
             available = [
                 x for x in items if x.available and
                 ((x.key, x.target) not in prior or not prior[(x.key, x.target)].available)

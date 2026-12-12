@@ -1,6 +1,6 @@
 """Display the actual operation without inventing a percentage."""
 
-from .policy import Mode, next_window
+from .policy import Mode, next_window, window
 
 
 def live_activity(engine, session, system, settings, now):
@@ -48,8 +48,10 @@ def live_activity(engine, session, system, settings, now):
     if stage in {"creating_backup", "installing"}:
         progress = engine.job_progress
 
+    current_window = window(now, engine.zone(system), settings) if current and system.get("timezone") else None
     return {
         "stage": stage,
+        "window_end": current_window[1].isoformat() if current_window else None,
         "queue": [{"name": item["name"], "target": item.get("target")} for item in queue],
         "position": position,
         "progress": progress,

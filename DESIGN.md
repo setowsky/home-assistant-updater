@@ -1,0 +1,17 @@
+# Home Assistant Updater design
+
+Overview answers whether a change is running, what is waiting and when it can resume. It groups those answers with the primary actions, operational totals and installed versions.
+
+## Visual system
+
+Use a compact navigation rail, one primary action per toolbar and a cool neutral canvas with indigo interactive states. Keep the Updater mark and use the system font, tabular numerals for readings and versions, and borders around grouped information. Green indicates an affirmative system status. State is expressed in text alongside color.
+
+The app uses local CSS and native controls. Light and dark themes share the same structure.
+
+## Layout and behavior
+
+At wider widths, the navigation sits on the left and live maintenance details precede system versions in reading order. At narrow widths, navigation scrolls horizontally and details stack. Primary controls retain a 44 px minimum height on touch layouts. A visible focus ring is available in both themes.
+
+Live refresh keeps the action controls in place. Show a numerical progress value when the Supervisor reports one. Otherwise, describe the phase and use an indeterminate indicator. Show the next window for startup, queued work and deferred restarts. The dashboard renders the same service responses in either language.
+
+Take README screenshots from the actual application running with a reproducible sandbox backend. Use English for the public screenshot and exclude production device identifiers, private addresses and tokens.

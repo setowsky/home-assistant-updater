@@ -1,3 +1,9 @@
+## 1.0.3
+
+- Redesign the dashboard with compact navigation, a live queue and clearer maintenance timing.
+- Show a disconnected status after a failed request and clear recovered API errors.
+- Update the English README screenshot.
+
 ## 1.0.2
 
 - Show live maintenance phases, reported operation progress, current versions and the next eligible window.

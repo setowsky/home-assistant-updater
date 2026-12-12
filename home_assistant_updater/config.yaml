@@ -1,5 +1,5 @@
 name: Home Assistant Updater
-version: "1.0.2"
+version: "1.0.3"
 slug: home_assistant_updater
 description: Schedule sequential Home Assistant updates with verified backups and recovery checkpoints.
 url: https://github.com/setowsky/home-assistant-updater

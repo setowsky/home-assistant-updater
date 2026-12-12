@@ -6,7 +6,7 @@ Home Assistant Updater to społecznościowy dodatek do planowania i nadzorowania
 
 [![Dodaj repozytorium do Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fsetowsky%2Fhome-assistant-updater)
 
-![Działający panel na instancji testowej](docs/screenshots/dashboard-pl.png)
+![Działający panel na instancji testowej](docs/screenshots/dashboard-en.png)
 
 ## Instalacja
 
